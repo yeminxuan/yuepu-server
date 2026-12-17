@@ -8,7 +8,7 @@ server:
 # 数据库配置
 database:
   driver: mysql
-  dsn: root:123456@tcp(127.0.0.1:3306)/music_8_pu?charset=utf8mb4&parseTime=true&loc=Local
+  dsn: root:Ymx157972@tcp(127.0.0.1:3306)/music_8_pu?charset=utf8mb4&parseTime=true&loc=Local
 
 # JWT 令牌配置
 jwt:
