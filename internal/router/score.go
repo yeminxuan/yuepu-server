@@ -9,6 +9,9 @@ import (
 
 // RegisterScoreRoute 曲谱路由
 func RegisterScoreRoute(r *gin.Engine) {
+	fingerings := r.Group("/api/fingering", middleware.TokenAuth)
+	fingerings.GET("/list", controller.FingeringController{}.List)
+	fingerings.POST("/save", controller.FingeringController{}.Save)
 	group := r.Group("/api/score", middleware.TokenAuth)
 	{
 		group.GET("/list", controller.ScoreController{}.List)
