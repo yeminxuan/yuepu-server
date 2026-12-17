@@ -1,0 +1,16 @@
+**
+!go.mod
+!go.sum
+!cmd/
+!cmd/**
+!config/
+!config/**
+!internal/
+!internal/**
+!pkg/
+!pkg/**
+!utils/
+!utils/**
+!conf/
+!conf/config.docker.yaml
+**/*_test.go
