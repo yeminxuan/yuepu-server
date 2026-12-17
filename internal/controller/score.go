@@ -2,6 +2,8 @@ package controller
 
 import (
 	"database/sql"
+	"music-8-pu-server/internal/dao"
+	"music-8-pu-server/internal/model/entity"
 	"strconv"
 
 	"music-8-pu-server/internal/middleware"
@@ -46,6 +48,10 @@ func (ScoreController) Save(ctx *gin.Context) {
 		return
 	}
 	id, err := scoreService.Save(r, middleware.CurrentUsername(ctx))
+	if err == dao.ErrConflict {
+		response.Fail(ctx, 409, err.Error())
+		return
+	}
 	if err != nil {
 		if err == sql.ErrNoRows {
 			response.Fail(ctx, 404, "曲谱不存在")
@@ -54,7 +60,7 @@ func (ScoreController) Save(ctx *gin.Context) {
 		response.Fail(ctx, 500, "保存失败")
 		return
 	}
-	response.Success(ctx, gin.H{"id": id}, "保存成功")
+	response.Success(ctx, gin.H{"id": id, "version": entity.ScoreVersion(r.Content)}, "保存成功")
 }
 
 // Delete 删除曲谱

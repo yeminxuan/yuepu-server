@@ -2,9 +2,12 @@ package dao
 
 import (
 	"database/sql"
+	"errors"
 	"music-8-pu-server/internal/model/entity"
 	"music-8-pu-server/pkg/db"
 )
+
+var ErrConflict = errors.New("曲谱已在其他位置修改")
 
 // List 查询当前用户的曲谱列表（不返回 content）
 func List(username string) ([]entity.Score, error) {
@@ -19,7 +22,7 @@ func List(username string) ([]entity.Score, error) {
 
 // Detail 查询单条曲谱
 func Detail(id int64, username string) (*entity.Score, error) {
-	const q = `SELECT id, score_type, title, artist, content, username, created_at, updated_at
+	const q = `SELECT id, score_type, title, artist, content, SHA2(content,256) AS version, username, created_at, updated_at
 		FROM score WHERE id = ? AND username = ?`
 	var score entity.Score
 	if err := db.DB.Get(&score, q, id, username); err != nil {
@@ -32,14 +35,18 @@ func Detail(id int64, username string) (*entity.Score, error) {
 func Save(score *entity.Score) (int64, error) {
 	if score.ID > 0 {
 		const q = `UPDATE score SET title = ?, artist = ?, content = ?, updated_at = NOW()
-			WHERE id = ? AND username = ?`
-		res, err := db.DB.Exec(q, score.Title, score.Artist, score.Content, score.ID, score.Username)
+			WHERE id = ? AND username = ? AND (? = '' OR SHA2(content,256) = ?)`
+		res, err := db.DB.Exec(q, score.Title, score.Artist, score.Content, score.ID, score.Username, score.Version, score.Version)
 		if err != nil {
 			return 0, err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			if _, err := Detail(score.ID, score.Username); err != nil {
+			current, err := Detail(score.ID, score.Username)
+			if err != nil {
 				return 0, err
+			}
+			if current.Content != score.Content {
+				return 0, ErrConflict
 			}
 		}
 		return score.ID, nil

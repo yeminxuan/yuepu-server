@@ -72,7 +72,14 @@ func TestLibrary(t *testing.T) {
 	id := call("score/save", x, score, 200).(data)["id"].(float64)
 	score["id"] = id
 	score["title"] = "练习二"
+	initial := call("score/detail?id="+strconv.Itoa(int(id)), x, nil, 200).(data)
+	score["version"] = initial["version"].(string)
+	score["content"] = `{"measures":[{"beats":[]}],"title":"练习二"}`
 	call("score/save", x, score, 200)
+	savedContent := score["content"]
+	score["content"] = `{"title":"stale"}`
+	call("score/save", x, score, 409)
+	score["content"] = savedContent
 	list := call("score/list", x, nil, 200).([]any)
 	if len(list) != 1 || list[0].(data)["title"] != "练习二" {
 		t.Fatal("update failed")

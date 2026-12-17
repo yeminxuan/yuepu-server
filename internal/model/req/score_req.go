@@ -8,6 +8,7 @@ type LoginReq struct {
 
 // ScoreSaveReq 保存曲谱（id 为空新增，否则更新）
 type ScoreSaveReq struct {
+	Version string `json:"version" binding:"omitempty,len=64,hexadecimal"`
 	ID      int64  `json:"id"`
 	Type    string `json:"type" binding:"max=64"`
 	Title   string `json:"title" binding:"required,max=200"`
