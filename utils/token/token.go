@@ -1,6 +1,9 @@
 package token
 
 import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"time"
 
@@ -15,7 +18,7 @@ type MyCustomClaims struct {
 }
 
 var (
-	secret      = []byte("music-8-pu-secret")
+	secret      = []byte(nil)
 	expireHours = 24
 )
 
@@ -35,6 +38,7 @@ func CreateToken(username string) (string, time.Time) {
 
 	t := jwt.New(jwt.SigningMethodHS256)
 	claims := t.Claims.(jwt.MapClaims)
+	claims["jti"] = rand.Text()
 	claims["username"] = username
 	claims["expires_at"] = expiresAt
 	claims["exp"] = expiresAt.Unix()
@@ -69,3 +73,5 @@ func VerifyJwtToken(resolveToken string) (bool, *MyCustomClaims) {
 	}
 	return false, claims
 }
+
+func Digest(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }

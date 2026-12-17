@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"music-8-pu-server/internal/dao"
 	"net/http"
 	"strings"
 
@@ -29,6 +30,17 @@ func TokenAuth(ctx *gin.Context) {
 	}
 
 	// 将用户信息存入context
+	digest := token.Digest(tokenStr)
+	active, err := dao.ActiveSession(claims.Username, digest)
+	if err != nil {
+		ctx.AbortWithStatusJSON(503, gin.H{"code": 503, "msg": "服务暂不可用"})
+		return
+	}
+	if !active {
+		ctx.AbortWithStatusJSON(401, gin.H{"code": 401, "msg": "请重新登录"})
+		return
+	}
+	ctx.Set("digest", digest)
 	ctx.Set("username", claims.Username)
 	ctx.Next()
 }

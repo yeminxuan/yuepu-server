@@ -2,6 +2,7 @@ package router
 
 import (
 	"music-8-pu-server/internal/controller"
+	"music-8-pu-server/internal/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -17,6 +18,9 @@ func RegisterHealthRoute(r *gin.Engine) {
 func RegisterAuthRoute(r *gin.Engine) {
 	group := r.Group("/api/auth")
 	{
+		group.POST("/register", controller.AuthController{}.Register)
+		group.GET("/me", middleware.TokenAuth, controller.AuthController{}.Me)
+		group.POST("/logout", middleware.TokenAuth, controller.AuthController{}.Logout)
 		group.POST("/login", controller.AuthController{}.Login)
 	}
 }

@@ -1,35 +1,60 @@
 package controller
 
 import (
-	"music-8-pu-server/config"
-	"music-8-pu-server/internal/model/req"
-	"music-8-pu-server/pkg/response"
-	"music-8-pu-server/utils/token"
-
+	"errors"
 	"github.com/gin-gonic/gin"
+	"github.com/go-sql-driver/mysql"
+	"music-8-pu-server/internal/dao"
+	"music-8-pu-server/internal/middleware"
+	"music-8-pu-server/internal/model/req"
+	"music-8-pu-server/internal/service"
+	"music-8-pu-server/pkg/response"
 )
 
-// AuthController 登录相关
 type AuthController struct{}
 
-// Login 演示登录：账号密码取自配置文件，接入自己的用户体系后替换
-func (AuthController) Login(ctx *gin.Context) {
+func (AuthController) Register(c *gin.Context) {
 	var r req.LoginReq
-	if err := ctx.ShouldBindJSON(&r); err != nil {
-		response.Fail(ctx, 400, "请输入账号与密码")
+	if c.ShouldBindJSON(&r) != nil {
+		response.Fail(c, 400, "请输入账号与密码")
 		return
 	}
-
-	cfg := config.GetConfig()
-	if r.Username != cfg.Auth.Username || r.Password != cfg.Auth.Password {
-		response.Fail(ctx, 401, "账号或密码错误")
+	err := service.Register(r)
+	var sqlErr *mysql.MySQLError
+	switch {
+	case err == nil:
+		response.Success(c, nil, "注册成功")
+	case err == service.ErrFormat:
+		response.Fail(c, 400, err.Error())
+	case errors.As(err, &sqlErr) && sqlErr.Number == 1062:
+		response.Fail(c, 409, "用户名已存在")
+	default:
+		response.Fail(c, 500, "注册失败")
+	}
+}
+func (AuthController) Login(c *gin.Context) {
+	var r req.LoginReq
+	if c.ShouldBindJSON(&r) != nil {
+		response.Fail(c, 400, "请输入账号与密码")
 		return
 	}
-
-	tokenStr, expiresAt := token.CreateToken(r.Username)
-	response.Success(ctx, gin.H{
-		"token":     tokenStr,
-		"username":  r.Username,
-		"expiresAt": expiresAt,
-	}, "登录成功")
+	session, err := service.Login(r)
+	switch err {
+	case nil:
+		response.Success(c, session, "登录成功")
+	case service.ErrLocked, service.ErrLogin:
+		response.Fail(c, 401, err.Error())
+	default:
+		response.Fail(c, 500, "登录失败")
+	}
+}
+func (AuthController) Me(c *gin.Context) {
+	response.Success(c, gin.H{"username": middleware.CurrentUsername(c)})
+}
+func (AuthController) Logout(c *gin.Context) {
+	if dao.Logout(middleware.CurrentUsername(c), c.GetString("digest")) != nil {
+		response.Fail(c, 500, "退出失败")
+		return
+	}
+	response.Success(c, nil)
 }
