@@ -1,0 +1,101 @@
+package router
+
+import (
+	"bytes"
+	"crypto/rand"
+	"encoding/json"
+	"github.com/gin-gonic/gin"
+	"music-8-pu-server/config"
+	"music-8-pu-server/pkg/db"
+	"music-8-pu-server/utils/token"
+	"net/http/httptest"
+	"os"
+	"strconv"
+	"testing"
+)
+
+func TestLibrary(t *testing.T) {
+	if os.Getenv("TEST_MYSQL") != "1" {
+		t.Skip("set TEST_MYSQL=1 after running cmd/initdb")
+	}
+	if err := config.LoadConfig(); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.InitMysql(config.GetConfig().Database.DSN); err != nil {
+		t.Fatal(err)
+	}
+	defer db.DB.Close()
+	token.Init(rand.Text(), 1)
+	r := gin.New()
+	RegisterAuthRoute(r)
+	RegisterScoreRoute(r)
+	type data = map[string]any
+	call := func(path, auth string, body data, code int) any {
+		method := "GET"
+		if body != nil {
+			method = "POST"
+		}
+		b, _ := json.Marshal(body)
+		req := httptest.NewRequest(method, "/api/"+path, bytes.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		if auth != "" {
+			req.Header.Set("Authorization", "Bearer "+auth)
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		var out struct {
+			Code int
+			Data any
+			Msg  string
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil || out.Code != code {
+			t.Fatalf("%s: got %d %s expected %d", path, out.Code, out.Msg, code)
+		}
+		return out.Data
+	}
+	credentials := func() data { return data{"username": "test_" + rand.Text()[:18], "password": rand.Text()} }
+	a, b := credentials(), credentials()
+	for _, user := range []data{a, b} {
+		call("auth/register", "", user, 200)
+		defer func() {
+			for _, table := range []string{"fingering", "score", "user"} {
+				if _, err := db.DB.Exec("DELETE FROM "+table+" WHERE username=?", user["username"]); err != nil {
+					t.Error(err)
+				}
+			}
+		}()
+	}
+	login := func(user data) string { return call("auth/login", "", user, 200).(data)["token"].(string) }
+	x, y := login(a), login(b)
+	call("score/list", "", nil, 401)
+	score := data{"title": "🎸练习", "type": "吉他谱", "content": `{"measures":[{"beats":[]}],"title":"🎸练习"}`}
+	id := call("score/save", x, score, 200).(data)["id"].(float64)
+	score["id"] = id
+	score["title"] = "练习二"
+	call("score/save", x, score, 200)
+	list := call("score/list", x, nil, 200).([]any)
+	if len(list) != 1 || list[0].(data)["title"] != "练习二" {
+		t.Fatal("update failed")
+	}
+	detail := "score/detail?id=" + strconv.Itoa(int(id))
+	if call(detail, x, nil, 200).(data)["content"] != score["content"] {
+		t.Fatal("score mismatch")
+	}
+	call(detail, y, nil, 404)
+	call("score/save", y, score, 404)
+	call("score/delete", y, data{"id": id}, 404)
+	for _, name := range []string{"CM7", "Cm7", "CM7"} {
+		call("fingering/save", x, data{"name": name, "baseFret": 1, "frets": []int{-1, 3, 2, 0, 0, 0}}, 200)
+	}
+	call("fingering/save", x, data{"name": "C", "baseFret": 1, "frets": []int{25, 3, 2, 0, 0, 0}}, 400)
+	if len(call("fingering/list", x, nil, 200).([]any)) != 2 || len(call("fingering/list", y, nil, 200).([]any)) != 0 {
+		t.Fatal("shape isolation")
+	}
+	call("score/delete", x, data{"id": id}, 200)
+	call("auth/logout", x, data{}, 200)
+	call("auth/me", x, nil, 401)
+	for i := 0; i < 5; i++ {
+		call("auth/login", "", data{"username": a["username"], "password": "wrong"}, 401)
+	}
+	call("auth/login", "", a, 401)
+}

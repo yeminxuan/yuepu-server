@@ -1,7 +1,9 @@
 package main
 
 import (
+	"crypto/rand"
 	"log"
+	"os"
 	"strings"
 
 	"music-8-pu-server/config"
@@ -27,7 +29,14 @@ func main() {
 	}
 
 	// 3. 初始化 JWT 密钥与有效期
-	token.Init(appConfig.JWT.Secret, appConfig.JWT.ExpireHours)
+	secret := os.Getenv("JWT_SECRET")
+	if secret == "" {
+		if appConfig.RunMode == "prod" || appConfig.RunMode == "production" {
+			log.Fatal("JWT_SECRET required")
+		}
+		secret = rand.Text()
+	}
+	token.Init(secret, appConfig.JWT.ExpireHours)
 
 	// 4. 启动 gin
 	r := gin.Default()
@@ -66,7 +75,7 @@ func main() {
 	router.RegisterScoreRoute(r)
 
 	// 8. 启动服务
-	if err := r.Run(":" + appConfig.Server.Port); err != nil {
+	if err := r.Run(os.Getenv("SERVER_HOST") + ":" + appConfig.Server.Port); err != nil {
 		log.Fatalf("server start fail: %v", err)
 	}
 }
