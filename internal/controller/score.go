@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"database/sql"
 	"strconv"
 
 	"music-8-pu-server/internal/middleware"
@@ -20,7 +21,7 @@ var scoreService = service.ScoreService{}
 func (ScoreController) List(ctx *gin.Context) {
 	list, err := scoreService.List(middleware.CurrentUsername(ctx))
 	if err != nil {
-		response.Fail(ctx, 500, "查询失败："+err.Error())
+		response.Fail(ctx, 500, "查询失败")
 		return
 	}
 	response.Success(ctx, list)
@@ -46,7 +47,11 @@ func (ScoreController) Save(ctx *gin.Context) {
 	}
 	id, err := scoreService.Save(r, middleware.CurrentUsername(ctx))
 	if err != nil {
-		response.Fail(ctx, 500, "保存失败："+err.Error())
+		if err == sql.ErrNoRows {
+			response.Fail(ctx, 404, "曲谱不存在")
+			return
+		}
+		response.Fail(ctx, 500, "保存失败")
 		return
 	}
 	response.Success(ctx, gin.H{"id": id}, "保存成功")
@@ -60,7 +65,11 @@ func (ScoreController) Delete(ctx *gin.Context) {
 		return
 	}
 	if err := scoreService.Delete(r.ID, middleware.CurrentUsername(ctx)); err != nil {
-		response.Fail(ctx, 500, "删除失败："+err.Error())
+		if err == sql.ErrNoRows {
+			response.Fail(ctx, 404, "曲谱不存在")
+			return
+		}
+		response.Fail(ctx, 500, "删除失败")
 		return
 	}
 	response.Success(ctx, nil, "删除成功")

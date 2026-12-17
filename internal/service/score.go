@@ -33,7 +33,7 @@ func (ScoreService) Save(r req.ScoreSaveReq, username string) (int64, error) {
 		return 0, errors.New("曲谱内容不能为空")
 	}
 	return dao.Save(&entity.Score{
-		ID:       r.ID,
+		ID: r.ID, Type: r.Type,
 		Title:    r.Title,
 		Artist:   r.Artist,
 		Content:  r.Content,

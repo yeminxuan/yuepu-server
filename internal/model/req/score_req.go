@@ -9,9 +9,10 @@ type LoginReq struct {
 // ScoreSaveReq 保存曲谱（id 为空新增，否则更新）
 type ScoreSaveReq struct {
 	ID      int64  `json:"id"`
-	Title   string `json:"title" binding:"required"`
+	Type    string `json:"type" binding:"max=64"`
+	Title   string `json:"title" binding:"required,max=200"`
 	Artist  string `json:"artist"`
-	Content string `json:"content" binding:"required"`
+	Content string `json:"content" binding:"required,json"`
 }
 
 // ScoreDeleteReq 删除曲谱
