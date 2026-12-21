@@ -37,3 +37,12 @@ CREATE TABLE IF NOT EXISTS fingering (
  PRIMARY KEY(username,chord_name),
  FOREIGN KEY (username) REFERENCES user(username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS mark_shortcut (
+ username VARCHAR(64) NOT NULL,
+ mark_group VARCHAR(32) COLLATE utf8mb4_bin NOT NULL COMMENT '记号分类：通用/动态/钢琴/古筝/二胡/琵琶/竹笛/吉他',
+ content JSON NOT NULL COMMENT '记号 key → 按键名',
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ PRIMARY KEY(username,mark_group),
+ FOREIGN KEY (username) REFERENCES user(username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

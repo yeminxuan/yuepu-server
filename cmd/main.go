@@ -73,6 +73,7 @@ func main() {
 	router.RegisterHealthRoute(r)
 	router.RegisterAuthRoute(r)
 	router.RegisterScoreRoute(r)
+	router.RegisterMarkShortcutRoute(r)
 
 	// 8. 启动服务
 	if err := r.Run(os.Getenv("SERVER_HOST") + ":" + appConfig.Server.Port); err != nil {
