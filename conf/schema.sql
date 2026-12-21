@@ -21,28 +21,28 @@ CREATE TABLE IF NOT EXISTS score (
  artist VARCHAR(200) NOT NULL DEFAULT '',
  score_type VARCHAR(64) NOT NULL DEFAULT '吉他指弹谱',
  content LONGTEXT NOT NULL,
- username VARCHAR(64) NOT NULL,
+ user_id BIGINT UNSIGNED NOT NULL,
  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
- KEY idx_owner_updated(username,updated_at),
- FOREIGN KEY (username) REFERENCES user(username)
+ KEY idx_owner_updated(user_id,updated_at),
+ FOREIGN KEY (user_id) REFERENCES user(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS fingering (
- username VARCHAR(64) NOT NULL,
+ user_id BIGINT UNSIGNED NOT NULL,
  chord_name VARCHAR(64) COLLATE utf8mb4_bin NOT NULL,
  frets JSON NOT NULL,
  base_fret TINYINT UNSIGNED NOT NULL,
  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
- PRIMARY KEY(username,chord_name),
- FOREIGN KEY (username) REFERENCES user(username)
+ PRIMARY KEY(user_id,chord_name),
+ FOREIGN KEY (user_id) REFERENCES user(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS mark_shortcut (
- username VARCHAR(64) NOT NULL,
- mark_group VARCHAR(32) COLLATE utf8mb4_bin NOT NULL COMMENT '记号分类：通用/动态/钢琴/古筝/二胡/琵琶/竹笛/吉他',
+ user_id BIGINT UNSIGNED NOT NULL,
+ mark_group VARCHAR(32) COLLATE utf8mb4_bin NOT NULL COMMENT '记号分类 id：common/dynamics/piano/chinese-zither/chinese-fiddle/chinese-lute/bamboo-flute/guitar',
  content JSON NOT NULL COMMENT '记号 key → 按键名',
  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
- PRIMARY KEY(username,mark_group),
- FOREIGN KEY (username) REFERENCES user(username)
+ PRIMARY KEY(user_id,mark_group),
+ FOREIGN KEY (user_id) REFERENCES user(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -21,15 +21,15 @@ func UpdateLogin(tx *sqlx.Tx, id int64, mistakes int, until *time.Time, digest *
 	_, err := tx.Exec("UPDATE user SET mistake_num=?,lock_time=?,token=COALESCE(?,token) WHERE id=?", mistakes, until, digest, id)
 	return err
 }
-func ActiveSession(username, digest string) (bool, error) {
+func ActiveSession(userID int64, digest string) (bool, error) {
 	var id int64
-	err := db.DB.Get(&id, "SELECT id FROM user WHERE username=? AND token=?", username, digest)
+	err := db.DB.Get(&id, "SELECT id FROM user WHERE id=? AND token=?", userID, digest)
 	if err == sql.ErrNoRows {
 		return false, nil
 	}
 	return err == nil, err
 }
-func Logout(username, digest string) error {
-	_, err := db.DB.Exec("UPDATE user SET token=NULL WHERE username=? AND token=?", username, digest)
+func Logout(userID int64, digest string) error {
+	_, err := db.DB.Exec("UPDATE user SET token=NULL WHERE id=? AND token=?", userID, digest)
 	return err
 }

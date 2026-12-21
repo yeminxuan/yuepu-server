@@ -6,8 +6,8 @@ import (
 	"music-8-pu-server/pkg/db"
 )
 
-func Fingerings(username string) ([]req.Fingering, error) {
-	rows, err := db.DB.Query("SELECT chord_name,frets,base_fret FROM fingering WHERE username=? ORDER BY chord_name", username)
+func Fingerings(userID int64) ([]req.Fingering, error) {
+	rows, err := db.DB.Query("SELECT chord_name,frets,base_fret FROM fingering WHERE user_id=? ORDER BY chord_name", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -26,12 +26,12 @@ func Fingerings(username string) ([]req.Fingering, error) {
 	}
 	return result, rows.Err()
 }
-func SaveFingering(username string, f req.Fingering) error {
+func SaveFingering(userID int64, f req.Fingering) error {
 	data, err := json.Marshal(f.Frets)
 	if err != nil {
 		return err
 	}
-	_, err = db.DB.Exec(`INSERT INTO fingering(username,chord_name,frets,base_fret) VALUES(?,?,?,?)
- ON DUPLICATE KEY UPDATE frets=?,base_fret=?`, username, f.Name, string(data), f.BaseFret, string(data), f.BaseFret)
+	_, err = db.DB.Exec(`INSERT INTO fingering(user_id,chord_name,frets,base_fret) VALUES(?,?,?,?)
+ ON DUPLICATE KEY UPDATE frets=?,base_fret=?`, userID, f.Name, string(data), f.BaseFret, string(data), f.BaseFret)
 	return err
 }

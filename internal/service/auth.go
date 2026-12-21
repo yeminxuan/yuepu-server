@@ -67,7 +67,7 @@ func Login(r req.LoginReq) (*Session, error) {
 		}
 		return nil, failure
 	}
-	signed, expires := token.CreateToken(user.Username)
+	signed, expires := token.CreateToken(user.ID, user.Username)
 	if signed == "" {
 		return nil, errors.New("sign failed")
 	}

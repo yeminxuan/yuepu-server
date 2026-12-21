@@ -12,20 +12,20 @@ import (
 type ScoreService struct{}
 
 // List 曲谱列表
-func (ScoreService) List(username string) ([]entity.Score, error) {
-	return dao.List(username)
+func (ScoreService) List(userID int64) ([]entity.Score, error) {
+	return dao.List(userID)
 }
 
 // Detail 曲谱详情
-func (ScoreService) Detail(id int64, username string) (*entity.Score, error) {
+func (ScoreService) Detail(id int64, userID int64) (*entity.Score, error) {
 	if id <= 0 {
 		return nil, errors.New("曲谱 id 不合法")
 	}
-	return dao.Detail(id, username)
+	return dao.Detail(id, userID)
 }
 
 // Save 保存曲谱
-func (ScoreService) Save(r req.ScoreSaveReq, username string) (int64, error) {
+func (ScoreService) Save(r req.ScoreSaveReq, userID int64) (int64, error) {
 	if r.Title == "" {
 		return 0, errors.New("曲名不能为空")
 	}
@@ -37,14 +37,14 @@ func (ScoreService) Save(r req.ScoreSaveReq, username string) (int64, error) {
 		Title:    r.Title,
 		Artist:   r.Artist,
 		Content:  r.Content,
-		Username: username,
+		UserID:   userID,
 	})
 }
 
 // Delete 删除曲谱
-func (ScoreService) Delete(id int64, username string) error {
+func (ScoreService) Delete(id int64, userID int64) error {
 	if id <= 0 {
 		return errors.New("曲谱 id 不合法")
 	}
-	return dao.Delete(id, username)
+	return dao.Delete(id, userID)
 }

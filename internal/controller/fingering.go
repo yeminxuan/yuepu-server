@@ -12,7 +12,7 @@ import (
 type FingeringController struct{}
 
 func (FingeringController) List(c *gin.Context) {
-	rows, err := dao.Fingerings(middleware.CurrentUsername(c))
+	rows, err := dao.Fingerings(middleware.CurrentUserID(c))
 	if err != nil {
 		response.Fail(c, 500, "读取指法失败")
 		return
@@ -25,7 +25,7 @@ func (FingeringController) Save(c *gin.Context) {
 		response.Fail(c, 400, "和弦名或指法不合法")
 		return
 	}
-	if dao.SaveFingering(middleware.CurrentUsername(c), f) != nil {
+	if dao.SaveFingering(middleware.CurrentUserID(c), f) != nil {
 		response.Fail(c, 500, "保存指法失败")
 		return
 	}

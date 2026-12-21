@@ -58,10 +58,13 @@ func TestLibrary(t *testing.T) {
 	for _, user := range []data{a, b} {
 		call("auth/register", "", user, 200)
 		defer func() {
-			for _, table := range []string{"fingering", "score", "user"} {
-				if _, err := db.DB.Exec("DELETE FROM "+table+" WHERE username=?", user["username"]); err != nil {
+			for _, table := range []string{"fingering", "score", "mark_shortcut"} {
+				if _, err := db.DB.Exec("DELETE FROM "+table+" WHERE user_id=(SELECT id FROM user WHERE username=?)", user["username"]); err != nil {
 					t.Error(err)
 				}
+			}
+			if _, err := db.DB.Exec("DELETE FROM user WHERE username=?", user["username"]); err != nil {
+				t.Error(err)
 			}
 		}()
 	}

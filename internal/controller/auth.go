@@ -52,7 +52,7 @@ func (AuthController) Me(c *gin.Context) {
 	response.Success(c, gin.H{"username": middleware.CurrentUsername(c)})
 }
 func (AuthController) Logout(c *gin.Context) {
-	if dao.Logout(middleware.CurrentUsername(c), c.GetString("digest")) != nil {
+	if dao.Logout(middleware.CurrentUserID(c), c.GetString("digest")) != nil {
 		response.Fail(c, 500, "退出失败")
 		return
 	}

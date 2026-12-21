@@ -14,7 +14,7 @@ type Score struct {
 	Title     string    `db:"title" json:"title"`
 	Artist    string    `db:"artist" json:"artist"`
 	Content   string    `db:"content" json:"content,omitempty"`
-	Username  string    `db:"username" json:"username"`
+	UserID    int64     `db:"user_id" json:"userId"`
 	CreatedAt time.Time `db:"created_at" json:"createdAt"`
 	UpdatedAt time.Time `db:"updated_at" json:"updatedAt"`
 }

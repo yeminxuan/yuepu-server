@@ -21,7 +21,7 @@ var scoreService = service.ScoreService{}
 
 // List 曲谱列表
 func (ScoreController) List(ctx *gin.Context) {
-	list, err := scoreService.List(middleware.CurrentUsername(ctx))
+	list, err := scoreService.List(middleware.CurrentUserID(ctx))
 	if err != nil {
 		response.Fail(ctx, 500, "查询失败")
 		return
@@ -32,7 +32,7 @@ func (ScoreController) List(ctx *gin.Context) {
 // Detail 曲谱详情
 func (ScoreController) Detail(ctx *gin.Context) {
 	id, _ := strconv.ParseInt(ctx.Query("id"), 10, 64)
-	score, err := scoreService.Detail(id, middleware.CurrentUsername(ctx))
+	score, err := scoreService.Detail(id, middleware.CurrentUserID(ctx))
 	if err != nil {
 		response.Fail(ctx, 404, "曲谱不存在")
 		return
@@ -47,7 +47,7 @@ func (ScoreController) Save(ctx *gin.Context) {
 		response.Fail(ctx, 400, "参数不合法")
 		return
 	}
-	id, err := scoreService.Save(r, middleware.CurrentUsername(ctx))
+	id, err := scoreService.Save(r, middleware.CurrentUserID(ctx))
 	if err == dao.ErrConflict {
 		response.Fail(ctx, 409, err.Error())
 		return
@@ -70,7 +70,7 @@ func (ScoreController) Delete(ctx *gin.Context) {
 		response.Fail(ctx, 400, "参数不合法")
 		return
 	}
-	if err := scoreService.Delete(r.ID, middleware.CurrentUsername(ctx)); err != nil {
+	if err := scoreService.Delete(r.ID, middleware.CurrentUserID(ctx)); err != nil {
 		if err == sql.ErrNoRows {
 			response.Fail(ctx, 404, "曲谱不存在")
 			return

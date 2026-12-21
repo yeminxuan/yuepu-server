@@ -31,7 +31,7 @@ func TokenAuth(ctx *gin.Context) {
 
 	// 将用户信息存入context
 	digest := token.Digest(tokenStr)
-	active, err := dao.ActiveSession(claims.Username, digest)
+	active, err := dao.ActiveSession(claims.UserID, digest)
 	if err != nil {
 		ctx.AbortWithStatusJSON(503, gin.H{"code": 503, "msg": "服务暂不可用"})
 		return
@@ -41,8 +41,19 @@ func TokenAuth(ctx *gin.Context) {
 		return
 	}
 	ctx.Set("digest", digest)
+	ctx.Set("user_id", claims.UserID)
 	ctx.Set("username", claims.Username)
 	ctx.Next()
+}
+
+// CurrentUserID 读取当前登录用户 id
+func CurrentUserID(ctx *gin.Context) int64 {
+	if v, ok := ctx.Get("user_id"); ok {
+		if id, ok := v.(int64); ok {
+			return id
+		}
+	}
+	return 0
 }
 
 // CurrentUsername 读取当前登录用户名

@@ -12,6 +12,7 @@ import (
 
 // MyCustomClaims 令牌载荷
 type MyCustomClaims struct {
+	UserID    int64     `json:"user_id"`
 	Username  string    `json:"username"`
 	ExpiresAt time.Time `json:"expires_at"`
 	jwt.RegisteredClaims
@@ -33,12 +34,13 @@ func Init(s string, hours int) {
 }
 
 // CreateToken 创建token，返回token字符串和过期时间
-func CreateToken(username string) (string, time.Time) {
+func CreateToken(userID int64, username string) (string, time.Time) {
 	expiresAt := time.Now().Add(time.Duration(expireHours) * time.Hour)
 
 	t := jwt.New(jwt.SigningMethodHS256)
 	claims := t.Claims.(jwt.MapClaims)
 	claims["jti"] = rand.Text()
+	claims["user_id"] = userID
 	claims["username"] = username
 	claims["expires_at"] = expiresAt
 	claims["exp"] = expiresAt.Unix()
@@ -68,7 +70,7 @@ func VerifyJwtToken(resolveToken string) (bool, *MyCustomClaims) {
 	if !ok {
 		return false, nil
 	}
-	if claims.Username != "" && claims.ExpiresAt.Unix() > time.Now().Unix() {
+	if claims.UserID > 0 && claims.Username != "" && claims.ExpiresAt.Unix() > time.Now().Unix() {
 		return true, claims
 	}
 	return false, claims
