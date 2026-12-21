@@ -46,3 +46,15 @@ CREATE TABLE IF NOT EXISTS mark_shortcut (
  PRIMARY KEY(user_id,mark_group),
  FOREIGN KEY (user_id) REFERENCES user(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS sound_font (
+ id VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ name VARCHAR(255) NOT NULL,
+ size BIGINT UNSIGNED NOT NULL,
+ url VARCHAR(1024) NOT NULL,
+ presets JSON NOT NULL,
+ created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ KEY idx_sound_font_owner(user_id,created_at),
+ FOREIGN KEY (user_id) REFERENCES user(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -70,6 +70,9 @@ func TestLibrary(t *testing.T) {
 	}
 	login := func(user data) string { return call("auth/login", "", user, 200).(data)["token"].(string) }
 	x, y := login(a), login(b)
+	if path := os.Getenv("TEST_SF2"); path != "" {
+		checkSoundFont(t, r, path, x, y, call)
+	}
 	call("score/list", "", nil, 401)
 	score := data{"title": "🎸练习", "type": "吉他谱", "content": `{"measures":[{"beats":[]}],"title":"🎸练习"}`}
 	id := call("score/save", x, score, 200).(data)["id"].(float64)
