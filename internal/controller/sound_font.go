@@ -14,6 +14,7 @@ import (
 	"music-8-pu-server/internal/dao"
 	"music-8-pu-server/internal/middleware"
 	"music-8-pu-server/internal/service"
+	"music-8-pu-server/internal/sf2"
 	"music-8-pu-server/pkg/response"
 )
 
@@ -39,6 +40,12 @@ func (SoundFontController) Upload(c *gin.Context) {
 		return
 	}
 	defer c.Request.MultipartForm.RemoveAll()
+	// 展示名由用户指定。原文件名仅用于校验扩展名，不作为存储路径。
+	name := strings.TrimSpace(c.PostForm("name"))
+	if name == "" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 64 {
+		response.Fail(c, 400, "请输入 1–64 个字符的音色名称")
+		return
+	}
 	file, header, err := c.Request.FormFile("file")
 	if err != nil {
 		response.Fail(c, 400, "缺少音色文件")
@@ -49,12 +56,13 @@ func (SoundFontController) Upload(c *gin.Context) {
 		response.Fail(c, 400, "无效的 SF2 文件")
 		return
 	}
-	metadata, err := service.ParseFontPresets(c.PostForm("presets"))
+	// 预设与偏移均从实际文件提取，不信任客户端提交的映射。
+	programs, err := sf2.Parse(file, header.Size)
 	if err != nil {
-		response.Fail(c, 400, err.Error())
+		response.Fail(c, 400, "无法解析 SF2 文件或没有可用采样")
 		return
 	}
-	font, err := service.SaveFont(c.Request.Context(), middleware.CurrentUserID(c), header.Filename, header.Size, metadata, file)
+	font, err := service.SaveFont(c.Request.Context(), middleware.CurrentUserID(c), name, header.Size, programs, file)
 	if errors.Is(err, service.ErrFontUpload) {
 		response.Fail(c, 502, "SeaweedFS 上传失败")
 		return

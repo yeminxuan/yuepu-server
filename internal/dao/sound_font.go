@@ -3,6 +3,7 @@ package dao
 import (
 	"context"
 	"encoding/json"
+	"music-8-pu-server/internal/sf2"
 	"music-8-pu-server/pkg/db"
 )
 
@@ -29,9 +30,52 @@ func FontForUser(ctx context.Context, owner int64, id string) (SoundFont, error)
 	return f, err
 }
 
-func InsertFont(ctx context.Context, owner int64, f SoundFont) error {
-	_, err := db.DB.ExecContext(ctx, "INSERT INTO sound_font(id, user_id, name, size, url, presets) VALUES(?,?,?,?,?,?)", f.ID, owner, f.Name, f.Size, f.URL, []byte(f.Presets))
-	return err
+// StorePrograms 将文件记录和可用分区原子写入。旧文件补建索引时保留原有预设顺序。
+func StorePrograms(ctx context.Context, owner int64, f SoundFont, programs []sf2.Program, existing bool) error {
+	tx, err := db.DB.BeginTxx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if !existing {
+		_, err = tx.ExecContext(ctx, "INSERT INTO sound_font(id,user_id,name,size,url,presets) VALUES(?,?,?,?,?,?)", f.ID, owner, f.Name, f.Size, f.URL, []byte(f.Presets))
+		if err != nil {
+			return err
+		}
+	}
+	stmt, err := tx.PrepareContext(ctx, "INSERT INTO sound_font_program(font_id,bank_no,program_no,zones) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE zones=VALUES(zones)")
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+	for _, p := range programs {
+		data, err := json.Marshal(p.Zones)
+		if err != nil {
+			return err
+		}
+		if _, err = stmt.ExecContext(ctx, f.ID, p.Bank, p.Preset.Preset, data); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// 调用者已通过 FontForUser 验证文件归属。
+func ProgramZones(ctx context.Context, fontID string, bank, program int) ([]sf2.Zone, error) {
+	var data []byte
+	err := db.DB.GetContext(ctx, &data, "SELECT zones FROM sound_font_program WHERE font_id=? AND bank_no=? AND program_no=?", fontID, bank, program)
+	if err != nil {
+		return nil, err
+	}
+	var zones []sf2.Zone
+	err = json.Unmarshal(data, &zones)
+	return zones, err
+}
+
+func HasPrograms(ctx context.Context, id string) (bool, error) {
+	var found bool
+	err := db.DB.GetContext(ctx, &found, "SELECT EXISTS(SELECT 1 FROM sound_font_program WHERE font_id=?)", id)
+	return found, err
 }
 
 func DeleteFont(ctx context.Context, owner int64, id string) error {

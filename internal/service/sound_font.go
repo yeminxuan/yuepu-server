@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"music-8-pu-server/internal/dao"
+	"music-8-pu-server/internal/sf2"
 )
 
 const MaxFontSize = 256 << 20
@@ -43,7 +44,7 @@ var filer = &http.Client{
 }
 
 // 只允许访问配置的 Filer 上由服务端分配的文件，禁止重定向。
-func fontRequest(ctx context.Context, method, id, url string, body io.Reader, size int64) (*http.Response, error) {
+func fontRequest(ctx context.Context, method, id, url string, body io.Reader, size int64, byteRange string) (*http.Response, error) {
 	if url != FontURL(id) || !strings.HasPrefix(id, "sf2_") || strings.ContainsAny(id, "/\\?#%") {
 		return nil, errors.New("invalid font address")
 	}
@@ -54,6 +55,9 @@ func fontRequest(ctx context.Context, method, id, url string, body io.Reader, si
 	if body != nil {
 		req.ContentLength = size
 		req.Header.Set("Content-Type", "application/octet-stream")
+	}
+	if byteRange != "" {
+		req.Header.Set("Range", byteRange)
 	}
 	resp, err := filer.Do(req)
 	if err != nil {
@@ -67,7 +71,7 @@ func fontRequest(ctx context.Context, method, id, url string, body io.Reader, si
 }
 
 func RemoveFontFile(ctx context.Context, id, url string) error {
-	resp, err := fontRequest(ctx, http.MethodDelete, id, url, nil, 0)
+	resp, err := fontRequest(ctx, http.MethodDelete, id, url, nil, 0, "")
 	if err != nil {
 		return err
 	}
@@ -77,34 +81,17 @@ func RemoveFontFile(ctx context.Context, id, url string) error {
 
 // OpenFont 使用数据库中记录的地址流式读取，客户端不需要直接访问 Filer。
 func OpenFont(ctx context.Context, font dao.SoundFont) (*http.Response, error) {
-	return fontRequest(ctx, http.MethodGet, font.ID, font.URL, nil, 0)
-}
-
-type fontPreset struct {
-	Bank   int    `json:"bank"`
-	Preset int    `json:"preset"`
-	Name   string `json:"name"`
-}
-
-// ParseFontPresets 只保留列表和切换预设需要的字段，限制元数据大小。
-func ParseFontPresets(raw string) (json.RawMessage, error) {
-	const maxMetadataBytes = 1 << 20
-	var presets []fontPreset
-	if len(raw) > maxMetadataBytes || json.Unmarshal([]byte(raw), &presets) != nil || len(presets) == 0 {
-		return nil, errors.New("缺少音色预设")
-	}
-	for _, p := range presets {
-		if p.Bank < 0 || p.Bank > 65535 || p.Preset < 0 || p.Preset > 127 || len(p.Name) > 255 {
-			return nil, errors.New("无效的音色预设")
-		}
-	}
-	return json.Marshal(presets)
+	return fontRequest(ctx, http.MethodGet, font.ID, font.URL, nil, 0, "")
 }
 
 var ErrFontUpload = errors.New("SeaweedFS 上传失败")
 
 // SaveFont 以随机编号生成文件地址，避免同名文件互相覆盖。
-func SaveFont(ctx context.Context, owner int64, name string, size int64, presets json.RawMessage, file io.Reader) (dao.SoundFont, error) {
+func SaveFont(ctx context.Context, owner int64, name string, size int64, programs []sf2.Program, file io.Reader) (dao.SoundFont, error) {
+	presets, err := json.Marshal(programs)
+	if err != nil {
+		return dao.SoundFont{}, err
+	}
 	id := "sf2_" + rand.Text()
 	font := dao.SoundFont{
 		ID:      id,
@@ -113,13 +100,13 @@ func SaveFont(ctx context.Context, owner int64, name string, size int64, presets
 		URL:     FontURL(id),
 		Presets: presets,
 	}
-	resp, err := fontRequest(ctx, http.MethodPut, id, font.URL, io.LimitReader(file, size), size)
+	resp, err := fontRequest(ctx, http.MethodPut, id, font.URL, io.LimitReader(file, size), size, "")
 	if err != nil {
 		log.Printf("upload soundfont: %v", err)
 		return dao.SoundFont{}, ErrFontUpload
 	}
 	resp.Body.Close()
-	if err := dao.InsertFont(ctx, owner, font); err != nil {
+	if err := dao.StorePrograms(ctx, owner, font, programs, false); err != nil {
 		// MySQL 与 Filer 无法共享事务。请求可能已取消，清理必须使用独立的超时。
 		cleanup, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()

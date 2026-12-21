@@ -11,6 +11,8 @@ import (
 func RegisterScoreRoute(r *gin.Engine) {
 	fonts := r.Group("/api/sound-font", middleware.TokenAuth)
 	fonts.GET("/list", controller.SoundFontController{}.List)
+	fonts.GET("/program", controller.SoundFontController{}.Program)
+	fonts.GET("/sample", controller.SoundFontController{}.Sample)
 	fonts.GET("/file", controller.SoundFontController{}.File)
 	fonts.POST("/upload", controller.SoundFontController{}.Upload)
 	fonts.POST("/delete", controller.SoundFontController{}.Delete)

@@ -58,3 +58,12 @@ CREATE TABLE IF NOT EXISTS sound_font (
  KEY idx_sound_font_owner(user_id,created_at),
  FOREIGN KEY (user_id) REFERENCES user(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS sound_font_program (
+ font_id VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ bank_no SMALLINT UNSIGNED NOT NULL,
+ program_no TINYINT UNSIGNED NOT NULL,
+ zones JSON NOT NULL,
+ PRIMARY KEY(font_id,bank_no,program_no),
+ FOREIGN KEY (font_id) REFERENCES sound_font(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
