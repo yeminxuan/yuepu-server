@@ -1,9 +1,7 @@
 package controller
 
 import (
-	"errors"
 	"github.com/gin-gonic/gin"
-	"github.com/go-sql-driver/mysql"
 	"music-score-server/internal/dao"
 	"music-score-server/internal/middleware"
 	"music-score-server/internal/model/req"
@@ -13,25 +11,6 @@ import (
 
 type AuthController struct{}
 
-func (AuthController) Register(c *gin.Context) {
-	var r req.LoginReq
-	if c.ShouldBindJSON(&r) != nil {
-		response.Fail(c, 400, "请输入账号与密码")
-		return
-	}
-	err := service.Register(r)
-	var sqlErr *mysql.MySQLError
-	switch {
-	case err == nil:
-		response.Success(c, nil, "注册成功")
-	case err == service.ErrFormat:
-		response.Fail(c, 400, err.Error())
-	case errors.As(err, &sqlErr) && sqlErr.Number == 1062:
-		response.Fail(c, 409, "用户名已存在")
-	default:
-		response.Fail(c, 500, "注册失败")
-	}
-}
 func (AuthController) Login(c *gin.Context) {
 	var r req.LoginReq
 	if c.ShouldBindJSON(&r) != nil {

@@ -8,6 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"music-score-server/config"
 	"music-score-server/internal/dao"
+	"music-score-server/internal/model/req"
+	"music-score-server/internal/service"
 	"music-score-server/pkg/db"
 	"music-score-server/utils/token"
 	"net/http/httptest"
@@ -15,6 +17,17 @@ import (
 	"strconv"
 	"testing"
 )
+
+func TestRegisterDisabled(t *testing.T) {
+	r := gin.New()
+	RegisterAuthRoute(r)
+	req := httptest.NewRequest("POST", "/api/auth/register", bytes.NewBufferString(`{"username":"test","password":"password"}`))
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != 404 {
+		t.Fatalf("register route is still open: %d", w.Code)
+	}
+}
 
 func TestLibrary(t *testing.T) {
 	if os.Getenv("TEST_MYSQL") != "1" {
@@ -62,7 +75,9 @@ func TestLibrary(t *testing.T) {
 	credentials := func() data { return data{"username": "test_" + rand.Text()[:18], "password": rand.Text()} }
 	a, b := credentials(), credentials()
 	for _, user := range []data{a, b} {
-		call("auth/register", "", user, 200)
+		if err := service.Register(req.LoginReq{Username: user["username"].(string), Password: user["password"].(string)}); err != nil {
+			t.Fatal(err)
+		}
 		defer func() {
 			for _, table := range []string{"fingering", "score", "mark_shortcut"} {
 				if _, err := db.DB.Exec("DELETE FROM "+table+" WHERE user_id=(SELECT id FROM user WHERE username=?)", user["username"]); err != nil {
