@@ -1,6 +1,5 @@
-# 只打包预编译产物与配置，不携带 Go 源码
 **
 !bin/
-!bin/**
+!bin/music-score-server
 !conf/
 !conf/config.production.yaml
