@@ -2,8 +2,8 @@ package dao
 
 import (
 	"encoding/json"
-	"music-8-pu-server/internal/model/req"
-	"music-8-pu-server/pkg/db"
+	"music-score-server/internal/model/req"
+	"music-score-server/pkg/db"
 )
 
 func Fingerings(userID int64) ([]req.Fingering, error) {

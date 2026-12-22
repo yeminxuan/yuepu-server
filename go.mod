@@ -1,4 +1,4 @@
-module music-8-pu-server
+module music-score-server
 
 go 1.25.3
 

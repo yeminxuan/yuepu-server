@@ -1,8 +1,8 @@
 package router
 
 import (
-	"music-8-pu-server/internal/controller"
-	"music-8-pu-server/internal/middleware"
+	"music-score-server/internal/controller"
+	"music-score-server/internal/middleware"
 
 	"github.com/gin-gonic/gin"
 )

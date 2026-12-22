@@ -3,8 +3,8 @@ package dao
 import (
 	"database/sql"
 	"errors"
-	"music-8-pu-server/internal/model/entity"
-	"music-8-pu-server/pkg/db"
+	"music-score-server/internal/model/entity"
+	"music-score-server/pkg/db"
 )
 
 var ErrConflict = errors.New("曲谱已在其他位置修改")

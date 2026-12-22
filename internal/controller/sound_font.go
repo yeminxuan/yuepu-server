@@ -11,11 +11,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"music-8-pu-server/internal/dao"
-	"music-8-pu-server/internal/middleware"
-	"music-8-pu-server/internal/service"
-	"music-8-pu-server/internal/sf2"
-	"music-8-pu-server/pkg/response"
+	"music-score-server/internal/dao"
+	"music-score-server/internal/middleware"
+	"music-score-server/internal/service"
+	"music-score-server/internal/sf2"
+	"music-score-server/pkg/response"
 )
 
 // SoundFontController 管理当前账号的音色库，文件下载和删除统一校验归属。

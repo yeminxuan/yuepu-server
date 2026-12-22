@@ -3,8 +3,8 @@ package dao
 import (
 	"database/sql"
 	"github.com/jmoiron/sqlx"
-	"music-8-pu-server/internal/model/entity"
-	"music-8-pu-server/pkg/db"
+	"music-score-server/internal/model/entity"
+	"music-score-server/pkg/db"
 	"time"
 )
 

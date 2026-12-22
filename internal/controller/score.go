@@ -2,14 +2,14 @@ package controller
 
 import (
 	"database/sql"
-	"music-8-pu-server/internal/dao"
-	"music-8-pu-server/internal/model/entity"
+	"music-score-server/internal/dao"
+	"music-score-server/internal/model/entity"
 	"strconv"
 
-	"music-8-pu-server/internal/middleware"
-	"music-8-pu-server/internal/model/req"
-	"music-8-pu-server/internal/service"
-	"music-8-pu-server/pkg/response"
+	"music-score-server/internal/middleware"
+	"music-score-server/internal/model/req"
+	"music-score-server/internal/service"
+	"music-score-server/pkg/response"
 
 	"github.com/gin-gonic/gin"
 )

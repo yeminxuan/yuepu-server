@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 
-	"music-8-pu-server/internal/model/req"
-	"music-8-pu-server/pkg/db"
+	"music-score-server/internal/model/req"
+	"music-score-server/pkg/db"
 )
 
 // ErrMarkShortcutConflict 表示服务端记录已被其他会话更新，客户端版本号过期。

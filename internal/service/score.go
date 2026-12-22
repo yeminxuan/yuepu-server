@@ -3,9 +3,9 @@ package service
 import (
 	"errors"
 
-	"music-8-pu-server/internal/dao"
-	"music-8-pu-server/internal/model/entity"
-	"music-8-pu-server/internal/model/req"
+	"music-score-server/internal/dao"
+	"music-score-server/internal/model/entity"
+	"music-score-server/internal/model/req"
 )
 
 // ScoreService 曲谱业务

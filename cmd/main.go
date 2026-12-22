@@ -6,10 +6,10 @@ import (
 	"os"
 	"strings"
 
-	"music-8-pu-server/config"
-	"music-8-pu-server/internal/router"
-	"music-8-pu-server/pkg/db"
-	"music-8-pu-server/utils/token"
+	"music-score-server/config"
+	"music-score-server/internal/router"
+	"music-score-server/pkg/db"
+	"music-score-server/utils/token"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -31,7 +31,7 @@ func main() {
 	// 3. 初始化 JWT 密钥与有效期
 	secret := os.Getenv("JWT_SECRET")
 	if secret == "" {
-		if appConfig.RunMode == "prod" || appConfig.RunMode == "production" {
+		if appConfig.RunMode == "production" {
 			log.Fatal("JWT_SECRET required")
 		}
 		secret = rand.Text()

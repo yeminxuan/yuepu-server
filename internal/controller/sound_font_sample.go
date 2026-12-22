@@ -7,10 +7,10 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"music-8-pu-server/internal/dao"
-	"music-8-pu-server/internal/service"
-	"music-8-pu-server/internal/sf2"
-	"music-8-pu-server/pkg/response"
+	"music-score-server/internal/dao"
+	"music-score-server/internal/service"
+	"music-score-server/internal/sf2"
+	"music-score-server/pkg/response"
 )
 
 func ownedProgram(c *gin.Context) (dao.SoundFont, []sf2.Zone, bool) {

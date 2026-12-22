@@ -11,8 +11,8 @@ import (
 	"os"
 
 	"golang.org/x/sync/singleflight"
-	"music-8-pu-server/internal/dao"
-	"music-8-pu-server/internal/sf2"
+	"music-score-server/internal/dao"
+	"music-score-server/internal/sf2"
 )
 
 var indexing singleflight.Group

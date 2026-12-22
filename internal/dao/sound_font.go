@@ -3,8 +3,8 @@ package dao
 import (
 	"context"
 	"encoding/json"
-	"music-8-pu-server/internal/sf2"
-	"music-8-pu-server/pkg/db"
+	"music-score-server/internal/sf2"
+	"music-score-server/pkg/db"
 )
 
 // SoundFont 保存列表元数据。内部存储地址仅供服务端读取，禁止序列化到接口响应。

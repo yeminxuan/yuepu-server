@@ -2,10 +2,10 @@ package controller
 
 import (
 	"github.com/gin-gonic/gin"
-	"music-8-pu-server/internal/dao"
-	"music-8-pu-server/internal/middleware"
-	"music-8-pu-server/internal/model/req"
-	"music-8-pu-server/pkg/response"
+	"music-score-server/internal/dao"
+	"music-score-server/internal/middleware"
+	"music-score-server/internal/model/req"
+	"music-score-server/pkg/response"
 	"strings"
 )
 

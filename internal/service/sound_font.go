@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"music-8-pu-server/internal/dao"
-	"music-8-pu-server/internal/sf2"
+	"music-score-server/internal/dao"
+	"music-score-server/internal/sf2"
 )
 
 const MaxFontSize = 256 << 20

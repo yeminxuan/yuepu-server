@@ -1,11 +1,11 @@
 package middleware
 
 import (
-	"music-8-pu-server/internal/dao"
+	"music-score-server/internal/dao"
 	"net/http"
 	"strings"
 
-	"music-8-pu-server/utils/token"
+	"music-score-server/utils/token"
 
 	"github.com/gin-gonic/gin"
 )
