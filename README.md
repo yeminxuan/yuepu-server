@@ -10,7 +10,7 @@ go run ./cmd
 
 初始化命令只针对 music_score，按 conf/schema.sql 建库建表。已有表不会被覆盖，旧版 score 表需先迁移 score_type 和用户归属。运行服务仅需三张表的查询、插入、更新和删除权限。
 
-开发端默认使用 http://127.0.0.1:9102/api。GET /health 为健康检查。生产环境设置 RUN_MODE=production 和独立的高熵 JWT_SECRET，使用 HTTPS 反向代理 /api，限制 CORS 到可信前端。开发环境不提供 JWT_SECRET 时重启会使旧登录失效。
+开发端默认使用 http://127.0.0.1:9102/api。GET /health 为健康检查。生产环境设置 RUN_MODE=production 和独立的高熵 jwt.secret，使用 HTTPS 反向代理 /api，限制 CORS 到可信前端。开发环境不提供 jwt.secret 或 JWT_SECRET 时重启会使旧登录失效。
 
 ## 使用
 
@@ -45,3 +45,22 @@ go vet ./...
 ```
 
 Docker 部署只打包 `conf/config.production.yaml`。`RUN_MODE` 只接受 `production` 和 `development`，默认使用 `development`。Dockerfile 指定 `production`。模式无效或配置文件缺失时启动失败。`DB_DSN` 优先于文件中的连接串。账号通过注册创建。
+
+## Redis 登录会话
+
+服务启动时检查 Redis 连接。生产默认使用 redis:6379，开发默认使用 127.0.0.1:6379。在生产 YAML 中填写 redis.username、redis.password 和 seaweedfs.filer_url。环境变量 REDIS_ADDR、REDIS_USERNAME、REDIS_PASSWORD、JWT_SECRET、SEAWEEDFS_FILER_URL、SERVER_HOST 和 SERVER_PORT 可覆盖文件值。
+
+构建前填写部署目录 conf/config.production.yaml 的数据库、Redis、CORS 和 JWT 配置。首次可用 openssl rand -hex 32 生成 jwt.secret，后续保留原值。镜像包含凭据，仅限私有部署。
+
+~~~bash
+docker build -t music-score-server .
+docker create --name music-score-server --restart unless-stopped --network music_score_default music-score-server
+docker network connect mysql84_default music-score-server
+docker network connect redis_default music-score-server
+docker network connect weed_default music-score-server
+docker start music-score-server
+~~~
+
+修改配置后重新构建镜像并替换容器，旧挂载会遮盖镜像内的配置。无需对外发布 6379。使用 Redis 6.2 或以上，允许 PING、SET、GET、PTTL、DEL、EVALSHA 和 EVAL。部署前先确认 Redis 已就绪。
+
+每个用户只保留最近一次登录的令牌摘要，键为 music_score:session:<用户ID>。jwt.expire_hours 默认 24 小时，到期不自动续期。退出时删除当前会话。首次切换或 Redis 会话丢失后需要重新登录。旧 MySQL user.token 字段保留但不再用于鉴权。
