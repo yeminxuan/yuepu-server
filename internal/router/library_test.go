@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/json"
+	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
 	"music-score-server/config"
+	"music-score-server/internal/dao"
 	"music-score-server/pkg/db"
 	"music-score-server/utils/token"
 	"net/http/httptest"
@@ -25,6 +27,10 @@ func TestLibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.DB.Close()
+	if err := dao.InitSessions(miniredis.RunT(t).Addr(), "", "", 0); err != nil {
+		t.Fatal(err)
+	}
+	defer dao.CloseSessions()
 	token.Init(rand.Text(), 1)
 	r := gin.New()
 	RegisterAuthRoute(r)

@@ -10,10 +10,10 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
+	"music-score-server/config"
 	"music-score-server/internal/dao"
 	"music-score-server/internal/sf2"
 )
@@ -21,7 +21,7 @@ import (
 const MaxFontSize = 256 << 20
 
 func FontURL(id string) string {
-	base := strings.TrimRight(os.Getenv("SEAWEEDFS_FILER_URL"), "/")
+	base := strings.TrimRight(config.AppConfig.SeaweedFS.FilerURL, "/")
 	if base == "" {
 		base = "http://127.0.0.1:8888"
 	}

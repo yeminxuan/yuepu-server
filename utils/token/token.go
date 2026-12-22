@@ -35,7 +35,7 @@ func Init(s string, hours int) {
 
 // CreateToken 创建token，返回token字符串和过期时间
 func CreateToken(userID int64, username string) (string, time.Time) {
-	expiresAt := time.Now().Add(time.Duration(expireHours) * time.Hour)
+	expiresAt := time.Now().Truncate(time.Second).Add(time.Duration(expireHours) * time.Hour)
 
 	t := jwt.New(jwt.SigningMethodHS256)
 	claims := t.Claims.(jwt.MapClaims)
@@ -58,11 +58,11 @@ func VerifyJwtToken(resolveToken string) (bool, *MyCustomClaims) {
 		return false, nil
 	}
 	t, err := jwt.ParseWithClaims(resolveToken, &MyCustomClaims{}, func(t *jwt.Token) (interface{}, error) {
-		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+		if t.Method != jwt.SigningMethodHS256 {
 			return nil, errors.New("unexpected signing method")
 		}
 		return secret, nil
-	})
+	}, jwt.WithExpirationRequired())
 	if err != nil || !t.Valid {
 		return false, nil
 	}

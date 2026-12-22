@@ -31,7 +31,7 @@ func TokenAuth(ctx *gin.Context) {
 
 	// 将用户信息存入context
 	digest := token.Digest(tokenStr)
-	active, err := dao.ActiveSession(claims.UserID, digest)
+	active, err := dao.ActiveSession(ctx.Request.Context(), claims.UserID, digest)
 	if err != nil {
 		ctx.AbortWithStatusJSON(503, gin.H{"code": 503, "msg": "服务暂不可用"})
 		return

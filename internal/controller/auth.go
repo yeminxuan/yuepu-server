@@ -38,10 +38,12 @@ func (AuthController) Login(c *gin.Context) {
 		response.Fail(c, 400, "请输入账号与密码")
 		return
 	}
-	session, err := service.Login(r)
+	session, err := service.Login(c.Request.Context(), r)
 	switch err {
 	case nil:
 		response.Success(c, session, "登录成功")
+	case service.ErrSession:
+		c.JSON(503, response.Result{Code: 503, Msg: err.Error()})
 	case service.ErrLocked, service.ErrLogin:
 		response.Fail(c, 401, err.Error())
 	default:
@@ -52,8 +54,8 @@ func (AuthController) Me(c *gin.Context) {
 	response.Success(c, gin.H{"username": middleware.CurrentUsername(c)})
 }
 func (AuthController) Logout(c *gin.Context) {
-	if dao.Logout(middleware.CurrentUserID(c), c.GetString("digest")) != nil {
-		response.Fail(c, 500, "退出失败")
+	if dao.Logout(c.Request.Context(), middleware.CurrentUserID(c), c.GetString("digest")) != nil {
+		c.JSON(503, response.Result{Code: 503, Msg: "退出失败，请重试"})
 		return
 	}
 	response.Success(c, nil)

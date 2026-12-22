@@ -11,6 +11,15 @@ import (
 
 // Config 定义应用程序配置结构
 type Config struct {
+	SeaweedFS struct {
+		FilerURL string `yaml:"filer_url"`
+	} `yaml:"seaweedfs"`
+	Redis struct {
+		Addr     string
+		Username string
+		Password string
+		DB       int
+	} `yaml:"redis"`
 	RunMode  string         `yaml:"-"`
 	Server   ServerConfig   `yaml:"server"`
 	Database DatabaseConfig `yaml:"database"`
@@ -22,6 +31,7 @@ type Config struct {
 
 // ServerConfig 服务器配置
 type ServerConfig struct {
+	Host string `yaml:"host"`
 	Port string `yaml:"port"`
 }
 
@@ -84,13 +94,33 @@ func LoadConfig() error {
 	}
 
 	// 解析YAML配置
-	if err := yaml.Unmarshal(content, &AppConfig); err != nil {
+	var cfg Config
+	if err := yaml.Unmarshal(content, &cfg); err != nil {
 		return fmt.Errorf("failed to parse config file: %w", err)
 	}
 
-	AppConfig.RunMode = runMode
+	cfg.RunMode = runMode
+	AppConfig = cfg
 
 	// 环境变量覆盖（便于本地 / 容器部署时覆盖敏感配置）
+	if secret := os.Getenv("JWT_SECRET"); secret != "" {
+		AppConfig.JWT.Secret = secret
+	}
+	if url := os.Getenv("SEAWEEDFS_FILER_URL"); url != "" {
+		AppConfig.SeaweedFS.FilerURL = url
+	}
+	if host := os.Getenv("SERVER_HOST"); host != "" {
+		AppConfig.Server.Host = host
+	}
+	if addr := os.Getenv("REDIS_ADDR"); addr != "" {
+		AppConfig.Redis.Addr = addr
+	}
+	if user := os.Getenv("REDIS_USERNAME"); user != "" {
+		AppConfig.Redis.Username = user
+	}
+	if password := os.Getenv("REDIS_PASSWORD"); password != "" {
+		AppConfig.Redis.Password = password
+	}
 	if dsn := os.Getenv("DB_DSN"); dsn != "" {
 		AppConfig.Database.DSN = dsn
 	}

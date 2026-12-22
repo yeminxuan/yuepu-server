@@ -1,5 +1,6 @@
 # 服务器配置
 server:
+  host: "0.0.0.0"
   port: 9102
 
 # 数据库配置
@@ -9,7 +10,7 @@ database:
 
 # JWT 令牌配置
 jwt:
-  secret: music-score-secret
+  secret: "" # 生产必填，使用 openssl rand -hex 32 生成并保留
   expire_hours: 24
 
 # CORS配置
@@ -32,3 +33,12 @@ cors:
 # 信任代理配置
 trusted_proxies:
   - 127.0.0.1
+
+redis:
+  addr: "redis:6379"
+  username: ""
+  password: ""
+  db: 0
+
+seaweedfs:
+  filer_url: "http://weed:8888"

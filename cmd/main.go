@@ -3,10 +3,10 @@ package main
 import (
 	"crypto/rand"
 	"log"
-	"os"
 	"strings"
 
 	"music-score-server/config"
+	"music-score-server/internal/dao"
 	"music-score-server/internal/router"
 	"music-score-server/pkg/db"
 	"music-score-server/utils/token"
@@ -28,11 +28,17 @@ func main() {
 		log.Fatal("mysql connect fail:", err)
 	}
 
+	rc := appConfig.Redis
+	if err := dao.InitSessions(rc.Addr, rc.Username, rc.Password, rc.DB); err != nil {
+		log.Fatalf("redis connect failed: %v", err)
+	}
+	defer dao.CloseSessions()
+
 	// 3. 初始化 JWT 密钥与有效期
-	secret := os.Getenv("JWT_SECRET")
-	if secret == "" {
+	secret := appConfig.JWT.Secret
+	if strings.TrimSpace(secret) == "" {
 		if appConfig.RunMode == "production" {
-			log.Fatal("JWT_SECRET required")
+			log.Fatal("set jwt.secret in config.production.yaml or JWT_SECRET")
 		}
 		secret = rand.Text()
 	}
@@ -76,7 +82,7 @@ func main() {
 	router.RegisterMarkShortcutRoute(r)
 
 	// 8. 启动服务
-	if err := r.Run(os.Getenv("SERVER_HOST") + ":" + appConfig.Server.Port); err != nil {
+	if err := r.Run(appConfig.Server.Host + ":" + appConfig.Server.Port); err != nil {
 		log.Fatalf("server start fail: %v", err)
 	}
 }

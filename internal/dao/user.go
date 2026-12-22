@@ -1,7 +1,6 @@
 package dao
 
 import (
-	"database/sql"
 	"github.com/jmoiron/sqlx"
 	"music-score-server/internal/model/entity"
 	"music-score-server/pkg/db"
@@ -17,19 +16,7 @@ func LockedUser(tx *sqlx.Tx, username string) (entity.User, error) {
 	err := tx.Get(&user, "SELECT id,username,name,password,lock_time,mistake_num FROM user WHERE username=? FOR UPDATE", username)
 	return user, err
 }
-func UpdateLogin(tx *sqlx.Tx, id int64, mistakes int, until *time.Time, digest *string) error {
-	_, err := tx.Exec("UPDATE user SET mistake_num=?,lock_time=?,token=COALESCE(?,token) WHERE id=?", mistakes, until, digest, id)
-	return err
-}
-func ActiveSession(userID int64, digest string) (bool, error) {
-	var id int64
-	err := db.DB.Get(&id, "SELECT id FROM user WHERE id=? AND token=?", userID, digest)
-	if err == sql.ErrNoRows {
-		return false, nil
-	}
-	return err == nil, err
-}
-func Logout(userID int64, digest string) error {
-	_, err := db.DB.Exec("UPDATE user SET token=NULL WHERE id=? AND token=?", userID, digest)
+func UpdateLogin(tx *sqlx.Tx, id int64, mistakes int, until *time.Time) error {
+	_, err := tx.Exec("UPDATE user SET mistake_num=?,lock_time=? WHERE id=?", mistakes, until, id)
 	return err
 }
