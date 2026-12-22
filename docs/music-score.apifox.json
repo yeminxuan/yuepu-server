@@ -1,0 +1,1800 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "乐谱服务 API",
+    "version": "1.0.0",
+    "description": "服务地址不含 /api。先登录，再将 data.token 填入 Bearer 认证。HTTP 200 时还需判断业务 code 是否为 200。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:9102",
+      "description": "本地后端"
+    },
+    {
+      "url": "http://127.0.0.1:8102",
+      "description": "本地 Web 代理，仅 /api/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "账号"
+    },
+    {
+      "name": "曲谱"
+    },
+    {
+      "name": "和弦指法"
+    },
+    {
+      "name": "记号快捷键"
+    },
+    {
+      "name": "音色库"
+    },
+    {
+      "name": "健康检查"
+    }
+  ],
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "账号"
+        ],
+        "summary": "注册账号",
+        "operationId": "authRegister",
+        "description": "用户名 3–32 位，支持汉字、字母、数字和下划线。密码至少 8 个字符，最多 72 字节。重复用户名返回业务码 409。",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "账号"
+        ],
+        "summary": "登录",
+        "operationId": "authLogin",
+        "description": "成功后将 data.token 用作 Bearer Token。再次登录会使旧会话失效。凭据错误返回业务码 401。",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Session"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "账号"
+        ],
+        "summary": "获取当前用户",
+        "operationId": "authMe",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "username"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "账号"
+        ],
+        "summary": "退出登录",
+        "operationId": "authLogout",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/score/list": {
+      "get": {
+        "tags": [
+          "曲谱"
+        ],
+        "summary": "我的曲谱",
+        "operationId": "scoreList",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ScoreSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/score/detail": {
+      "get": {
+        "tags": [
+          "曲谱"
+        ],
+        "summary": "曲谱详情",
+        "operationId": "scoreDetail",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Score"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/score/save": {
+      "post": {
+        "tags": [
+          "曲谱"
+        ],
+        "summary": "新建或更新曲谱",
+        "operationId": "scoreSave",
+        "description": "content 传字符串。更新时建议携带详情返回的 version。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "minimum": 1,
+                          "example": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "description": "更新时传入详情返回的 version，冲突时业务码 409",
+                          "pattern": "^([a-fA-F0-9]{64})?$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "version"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreSave"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/score/delete": {
+      "post": {
+        "tags": [
+          "曲谱"
+        ],
+        "summary": "删除曲谱",
+        "operationId": "scoreDelete",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "example": 1
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fingering/list": {
+      "get": {
+        "tags": [
+          "和弦指法"
+        ],
+        "summary": "和弦指法列表",
+        "operationId": "fingeringList",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Fingering"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fingering/save": {
+      "post": {
+        "tags": [
+          "和弦指法"
+        ],
+        "summary": "保存和弦指法",
+        "operationId": "fingeringSave",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Fingering"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mark-shortcut/list": {
+      "get": {
+        "tags": [
+          "记号快捷键"
+        ],
+        "summary": "记号快捷键列表",
+        "operationId": "markShortcutList",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Shortcut"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mark-shortcut/save": {
+      "post": {
+        "tags": [
+          "记号快捷键"
+        ],
+        "summary": "保存记号快捷键",
+        "operationId": "markShortcutSave",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Shortcut"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sound-font/list": {
+      "get": {
+        "tags": [
+          "音色库"
+        ],
+        "summary": "音色列表",
+        "operationId": "soundFontList",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SoundFont"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sound-font/upload": {
+      "post": {
+        "tags": [
+          "音色库"
+        ],
+        "summary": "上传 SoundFont",
+        "operationId": "soundFontUpload",
+        "description": "选择有效的 .sf2 文件，最大 256 MiB。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SoundFont"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "西班牙古典吉他",
+                    "maxLength": 64,
+                    "minLength": 1
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "name",
+                  "file"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sound-font/program": {
+      "get": {
+        "tags": [
+          "音色库"
+        ],
+        "summary": "获取预设采样分区",
+        "operationId": "soundFontProgram",
+        "description": "使用音色列表中的 id 以及 presets 中的 bank 和 preset。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Zone"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "sf2_example"
+            }
+          },
+          {
+            "name": "bank",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535,
+              "example": 0
+            }
+          },
+          {
+            "name": "preset",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 127,
+              "example": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/sound-font/sample": {
+      "get": {
+        "tags": [
+          "音色库"
+        ],
+        "summary": "获取 WAV 采样",
+        "operationId": "soundFontSample",
+        "description": "sample 取自预设分区返回值。失败返回 JSON。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "sf2_example"
+            }
+          },
+          {
+            "name": "bank",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535,
+              "example": 0
+            }
+          },
+          {
+            "name": "preset",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 127,
+              "example": 0
+            }
+          },
+          {
+            "name": "sample",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "example": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/sound-font/file": {
+      "get": {
+        "tags": [
+          "音色库"
+        ],
+        "summary": "下载 SF2 原文件",
+        "operationId": "soundFontFile",
+        "description": "失败返回 JSON。",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "sf2_example"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sound-font/delete": {
+      "post": {
+        "tags": [
+          "音色库"
+        ],
+        "summary": "删除音色",
+        "operationId": "soundFontDelete",
+        "description": "",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "登录已过期或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "example": "sf2_example"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "健康检查"
+        ],
+        "summary": "服务健康检查",
+        "operationId": "health",
+        "description": "直接访问后端。前端 Nginx 默认仅代理 /api/。",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "服务在线",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "example": 401
+          },
+          "msg": {
+            "type": "string",
+            "example": "请重新登录"
+          }
+        },
+        "required": [
+          "code",
+          "msg"
+        ]
+      },
+      "Credentials": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "music_user"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "只复制此值到 Bearer Token 输入框"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "username",
+          "token",
+          "expiresAt"
+        ]
+      },
+      "ScoreSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 1
+          },
+          "title": {
+            "type": "string",
+            "example": "练习曲",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "example": "guitar",
+            "maxLength": 64
+          },
+          "artist": {
+            "type": "string",
+            "example": "佚名"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "artist",
+          "userId",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "Score": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 1
+          },
+          "title": {
+            "type": "string",
+            "example": "练习曲",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "example": "guitar",
+            "maxLength": 64
+          },
+          "artist": {
+            "type": "string",
+            "example": "佚名"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "content": {
+            "type": "string",
+            "example": "{\"title\":\"练习曲\",\"measures\":[{\"timeSig\":\"4/4\",\"beats\":[{\"dur\":4,\"dot\":0,\"notes\":[]},{\"dur\":4,\"dot\":0,\"notes\":[]},{\"dur\":4,\"dot\":0,\"notes\":[]},{\"dur\":4,\"dot\":0,\"notes\":[]}]}]}",
+            "description": "序列化的曲谱 JSON 字符串"
+          },
+          "version": {
+            "type": "string",
+            "description": "更新时传入详情返回的 version，冲突时业务码 409",
+            "pattern": "^([a-fA-F0-9]{64})?$"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "artist",
+          "userId",
+          "createdAt",
+          "updatedAt",
+          "content",
+          "version"
+        ]
+      },
+      "ScoreSave": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "新增时省略或填 0，更新时填写曲谱 ID",
+            "example": 0
+          },
+          "title": {
+            "type": "string",
+            "example": "练习曲",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "example": "guitar",
+            "maxLength": 64
+          },
+          "artist": {
+            "type": "string",
+            "example": "佚名"
+          },
+          "content": {
+            "type": "string",
+            "example": "{\"title\":\"练习曲\",\"measures\":[{\"timeSig\":\"4/4\",\"beats\":[{\"dur\":4,\"dot\":0,\"notes\":[]},{\"dur\":4,\"dot\":0,\"notes\":[]},{\"dur\":4,\"dot\":0,\"notes\":[]},{\"dur\":4,\"dot\":0,\"notes\":[]}]}]}",
+            "description": "序列化的曲谱 JSON 字符串"
+          },
+          "version": {
+            "type": "string",
+            "description": "更新时传入详情返回的 version，冲突时业务码 409",
+            "pattern": "^([a-fA-F0-9]{64})?$"
+          }
+        },
+        "required": [
+          "title",
+          "content"
+        ]
+      },
+      "Fingering": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "C",
+            "maxLength": 64,
+            "pattern": "^[A-G]"
+          },
+          "frets": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -1,
+              "maximum": 24
+            },
+            "minItems": 6,
+            "maxItems": 6,
+            "example": [
+              -1,
+              3,
+              2,
+              0,
+              1,
+              0
+            ]
+          },
+          "baseFret": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 21,
+            "example": 1
+          }
+        },
+        "required": [
+          "name",
+          "frets",
+          "baseFret"
+        ]
+      },
+      "Shortcut": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "enum": [
+              "common",
+              "dynamics",
+              "piano",
+              "chinese-zither",
+              "chinese-fiddle",
+              "chinese-lute",
+              "bamboo-flute",
+              "guitar"
+            ],
+            "example": "guitar"
+          },
+          "keys": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "mute": "M"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "example": "",
+            "description": "首次保存留空，更新传列表中的原值，格式 YYYY-MM-DD HH:mm:ss"
+          }
+        },
+        "required": [
+          "group"
+        ]
+      },
+      "SoundFont": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "sf2_example"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "文件字节数"
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "bank": {
+                  "type": "integer"
+                },
+                "preset": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "bank",
+                "preset",
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "presets"
+        ]
+      },
+      "Zone": {
+        "type": "object",
+        "properties": {
+          "sample": {
+            "type": "integer"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "velocity": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "rate": {
+            "type": "integer"
+          },
+          "loop": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "nullable": true
+          },
+          "root": {
+            "type": "integer"
+          },
+          "tune": {
+            "type": "integer"
+          },
+          "scale": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sample",
+          "keys",
+          "velocity",
+          "rate",
+          "loop",
+          "root",
+          "tune",
+          "scale"
+        ]
+      }
+    }
+  }
+}
