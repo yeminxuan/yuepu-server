@@ -5,7 +5,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/jmoiron/sqlx"
 	"log"
-	"music-8-pu-server/config"
+	"music-score-server/config"
 	"os"
 	"strings"
 )
@@ -15,8 +15,8 @@ func main() {
 		log.Fatal(err)
 	}
 	cfg, err := mysql.ParseDSN(config.GetConfig().Database.DSN)
-	if err != nil || cfg.DBName != "music_8_pu" {
-		log.Fatal("expected music_8_pu DSN")
+	if err != nil || cfg.DBName != "music_score" {
+		log.Fatal("expected music_score DSN")
 	}
 	cfg.DBName = ""
 	conn, err := sqlx.Connect("mysql", cfg.FormatDSN())
@@ -38,7 +38,7 @@ func main() {
 		}
 	}
 	var tables []string
-	if err := conn.Select(&tables, "SELECT CONCAT(table_name, ' ',table_collation) FROM information_schema.tables WHERE table_schema='music_8_pu'"); err != nil {
+	if err := conn.Select(&tables, "SELECT CONCAT(table_name, ' ',table_collation) FROM information_schema.tables WHERE table_schema='music_score'"); err != nil {
 		log.Fatal(err)
 	}
 	log.Println(tables)

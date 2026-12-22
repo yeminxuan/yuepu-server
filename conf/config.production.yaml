@@ -1,24 +1,16 @@
-# 运行模式: development 或 production
-run_mode: production
-
 # 服务器配置
 server:
-  port: 9308
+  port: 9102
 
 # 数据库配置
 database:
   driver: mysql
-  dsn: root:123456@tcp(127.0.0.1:3306)/music_8_pu?charset=utf8mb4&parseTime=true&loc=Local
+  dsn: root:123456@tcp(mysql84:3306)/music_score?charset=utf8mb4&parseTime=true&loc=Local
 
 # JWT 令牌配置
 jwt:
-  secret: music-8-pu-secret
+  secret: music-score-secret
   expire_hours: 24
-
-# 演示账号（接入自己的用户体系后替换）
-auth:
-  username: admin
-  password: "123456"
 
 # CORS配置
 cors:
