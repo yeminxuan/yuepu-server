@@ -14,9 +14,9 @@ go run ./cmd
 
 ## 使用
 
-列表页注册并登录，访客曲谱与账户曲谱分开存放。每个账号仅保留最近一次登录。密码使用 bcrypt，连续 5 次输错锁定 30 分钟。登录后保存指法影响后续插入的同名和弦，既有曲谱保留原有指法快照。
+列表页登录，注册功能暂不开放。访客曲谱与账户曲谱分开存放，本机曲谱仅向 admin 开头的账号显示。每个账号仅保留最近一次登录。密码使用 bcrypt，连续 5 次输错锁定 30 分钟。登录后保存指法影响后续插入的同名和弦，既有曲谱保留原有指法快照。
 
-- POST /api/auth/register、/api/auth/login 接收 username 和 password。其他接口携带 Authorization Bearer 令牌。
+- POST /api/auth/login 接收 username 和 password，注册接口不开放。其他接口携带 Authorization Bearer 令牌。
 - GET /api/auth/me、POST /api/auth/logout 查询或注销当前会话。
 - GET /api/score/list、GET /api/score/detail?id=1、POST /api/score/save、POST /api/score/delete 读写本人的曲谱。保存时传 title、artist、type 和序列化的 content，id 为 0 表示新增。
 - GET /api/fingering/list、POST /api/fingering/save 读写本人的指法。name 区分大小写，frets 按六弦至一弦排列，取值 -1 至 24，baseFret 取值 1 至 21。
@@ -44,7 +44,7 @@ go test ./... -count=1
 go vet ./...
 ```
 
-Docker 部署只打包 `conf/config.production.yaml`。`RUN_MODE` 只接受 `production` 和 `development`，默认使用 `development`。Dockerfile 指定 `production`。模式无效或配置文件缺失时启动失败。`DB_DSN` 优先于文件中的连接串。账号通过注册创建。
+Docker 部署只打包 `conf/config.production.yaml`。`RUN_MODE` 只接受 `production` 和 `development`，默认使用 `development`。Dockerfile 指定 `production`。模式无效或配置文件缺失时启动失败。`DB_DSN` 优先于文件中的连接串。运行前需准备可登录的账号。
 
 ## Redis 登录会话
 

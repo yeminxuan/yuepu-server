@@ -36,53 +36,6 @@
     }
   ],
   "paths": {
-    "/api/auth/register": {
-      "post": {
-        "tags": [
-          "账号"
-        ],
-        "summary": "注册账号",
-        "operationId": "authRegister",
-        "description": "用户名 3–32 位，支持汉字、字母、数字和下划线。密码至少 8 个字符，最多 72 字节。重复用户名返回业务码 409。",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "检查业务 code。200 成功，失败时 msg 为原因，data 可省略。",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "integer",
-                      "example": 200
-                    },
-                    "msg": {
-                      "type": "string",
-                      "example": "查询成功"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "msg"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Credentials"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/auth/login": {
       "post": {
         "tags": [
