@@ -1,16 +1,6 @@
+# 只打包预编译产物与配置，不携带 Go 源码
 **
-!go.mod
-!go.sum
-!cmd/
-!cmd/**
-!config/
-!config/**
-!internal/
-!internal/**
-!pkg/
-!pkg/**
-!utils/
-!utils/**
+!bin/
+!bin/**
 !conf/
-!conf/config.docker.yaml
-**/*_test.go
+!conf/config.production.yaml
