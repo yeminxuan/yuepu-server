@@ -5,20 +5,19 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/goccy/go-yaml"
 )
 
 // Config 定义应用程序配置结构
 type Config struct {
-	RunMode        string         `yaml:"run_mode"`
-	Server         ServerConfig   `yaml:"server"`
-	Database       DatabaseConfig `yaml:"database"`
-	JWT            JWTConfig      `yaml:"jwt"`
-	Auth           AuthConfig     `yaml:"auth"`
-	CORS           CORSConfig     `yaml:"cors"`
-	TrustedProxies []string       `yaml:"trusted_proxies"`
+	RunMode  string         `yaml:"-"`
+	Server   ServerConfig   `yaml:"server"`
+	Database DatabaseConfig `yaml:"database"`
+	JWT      JWTConfig      `yaml:"jwt"`
+
+	CORS           CORSConfig `yaml:"cors"`
+	TrustedProxies []string   `yaml:"trusted_proxies"`
 }
 
 // ServerConfig 服务器配置
@@ -37,12 +36,6 @@ type JWTConfig struct {
 	Secret string `yaml:"secret"`
 	// 过期时间（小时）
 	ExpireHours int `yaml:"expire_hours"`
-}
-
-// AuthConfig 演示账号（后续可替换为数据库用户表）
-type AuthConfig struct {
-	Username string `yaml:"username"`
-	Password string `yaml:"password"`
 }
 
 // CORSConfig CORS配置
@@ -75,31 +68,14 @@ func findProjectRoot() string {
 
 // LoadConfig 加载配置文件
 func LoadConfig() error {
-	runMode := strings.ToLower(os.Getenv("RUN_MODE"))
+	runMode := os.Getenv("RUN_MODE")
 	if runMode == "" {
-		runMode = "dev"
+		runMode = "development"
 	}
-
-	projectRoot := findProjectRoot()
-
-	// 根据运行模式选择配置文件
-	var configFileName string
-	switch runMode {
-	case "dev", "development":
-		configFileName = "conf/config.development.yaml"
-	case "prod", "production":
-		configFileName = "conf/config.production.yaml"
-	default:
-		configFileName = fmt.Sprintf("conf/config.%s.yaml", runMode)
+	if runMode != "development" && runMode != "production" {
+		return fmt.Errorf("invalid RUN_MODE %q: expected development or production", runMode)
 	}
-
-	configFile := filepath.Join(projectRoot, configFileName)
-
-	// 检查文件是否存在，如果不存在则尝试使用默认配置文件
-	if _, err := os.Stat(configFile); os.IsNotExist(err) {
-		configFile = filepath.Join(projectRoot, "conf/config.yaml")
-		log.Printf("Config file not found, using default %s", configFile)
-	}
+	configFile := filepath.Join(findProjectRoot(), "conf", "config."+runMode+".yaml")
 
 	// 读取配置文件
 	content, err := os.ReadFile(configFile)
