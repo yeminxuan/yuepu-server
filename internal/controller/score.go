@@ -31,9 +31,17 @@ func (ScoreController) List(ctx *gin.Context) {
 
 // Detail 曲谱详情
 func (ScoreController) Detail(ctx *gin.Context) {
-	id, _ := strconv.ParseInt(ctx.Query("id"), 10, 64)
+	id, err := strconv.ParseInt(ctx.Query("id"), 10, 64)
+	if err != nil || id <= 0 {
+		response.Fail(ctx, 400, "曲谱编号不合法")
+		return
+	}
 	score, err := scoreService.Detail(id, middleware.CurrentUserID(ctx))
-	if err != nil {
+	if err != nil && err != sql.ErrNoRows {
+		response.Fail(ctx, 500, "读取曲谱失败")
+		return
+	}
+	if err == sql.ErrNoRows {
 		response.Fail(ctx, 404, "曲谱不存在")
 		return
 	}

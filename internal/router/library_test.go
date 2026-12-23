@@ -130,6 +130,7 @@ func TestLibrary(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		if auth != "" {
 			req.Header.Set("Authorization", "Bearer "+auth)
+			req.Header.Set("X-Device-Id", "library-test-device")
 		}
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
@@ -168,7 +169,7 @@ func TestLibrary(t *testing.T) {
 	}
 	publicKeyPEM := key.Data
 	login := func(user data) string {
-		return call("auth/login", "", data{"username": user["username"], "password": encryptPassword(t, publicKeyPEM, user["password"].(string))}, 200).(data)["token"].(string)
+		return call("auth/login", "", data{"deviceId": "library-test-device", "username": user["username"], "password": encryptPassword(t, publicKeyPEM, user["password"].(string))}, 200).(data)["token"].(string)
 	}
 	x, y := login(a), login(b)
 	if path := os.Getenv("TEST_SF2"); path != "" {
@@ -191,7 +192,18 @@ func TestLibrary(t *testing.T) {
 	if len(list) != 1 || list[0].(data)["title"] != "练习二" {
 		t.Fatal("update failed")
 	}
-	detail := "score/detail?id=" + strconv.Itoa(int(id))
+	summary := list[0].(data)
+	for _, field := range []string{"content", "version", "score"} {
+		if _, ok := summary[field]; ok {
+			t.Fatalf("list exposed %s", field)
+		}
+	}
+	if summary["id"] != id {
+		t.Fatal("wrong list id")
+	}
+	call("score/detail?id=invalid", x, nil, 400)
+	call("score/detail", x, nil, 400)
+	detail := "score/detail?id=" + strconv.Itoa(int(summary["id"].(float64)))
 	if call(detail, x, nil, 200).(data)["content"] != score["content"] {
 		t.Fatal("score mismatch")
 	}
@@ -206,6 +218,10 @@ func TestLibrary(t *testing.T) {
 		t.Fatal("shape isolation")
 	}
 	call("score/delete", x, data{"id": id}, 200)
+	var remaining int
+	if err := db.DB.Get(&remaining, "SELECT COUNT(*) FROM score_content WHERE score_id=?", id); err != nil || remaining != 0 {
+		t.Fatalf("score content not removed: %d, %v", remaining, err)
+	}
 	call("auth/logout", x, data{}, 200)
 	call("score/list", x, nil, 401)
 	for i := 0; i < 5; i++ {

@@ -20,11 +20,30 @@ CREATE TABLE IF NOT EXISTS score (
  title VARCHAR(200) NOT NULL,
  artist VARCHAR(200) NOT NULL DEFAULT '',
  score_type VARCHAR(64) NOT NULL DEFAULT '吉他指弹谱',
- content LONGTEXT NOT NULL,
  user_id BIGINT UNSIGNED NOT NULL,
  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  KEY idx_owner_updated(user_id,updated_at),
+ FOREIGN KEY (user_id) REFERENCES user(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS score_content (
+ score_id BIGINT UNSIGNED PRIMARY KEY,
+ content LONGTEXT NOT NULL,
+ version CHAR(64) CHARACTER SET ascii COLLATE ascii_bin GENERATED ALWAYS AS (SHA2(content,256)) STORED,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CONSTRAINT fk_score_content_score FOREIGN KEY (score_id) REFERENCES score(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 曲谱授权：记录他人对某份曲谱的访问权限，创建者权限由 score.user_id 决定
+CREATE TABLE IF NOT EXISTS score_permission (
+ score_id BIGINT UNSIGNED NOT NULL,
+ user_id BIGINT UNSIGNED NOT NULL,
+ perm ENUM('read','edit') NOT NULL DEFAULT 'read' COMMENT 'read=只读预览，edit=可编辑',
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(score_id,user_id),
+ KEY idx_score_permission_user(user_id,perm),
+ FOREIGN KEY (score_id) REFERENCES score(id) ON DELETE CASCADE,
  FOREIGN KEY (user_id) REFERENCES user(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

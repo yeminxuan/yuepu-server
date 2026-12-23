@@ -12,7 +12,7 @@ import (
 type ScoreService struct{}
 
 // List 曲谱列表
-func (ScoreService) List(userID int64) ([]entity.Score, error) {
+func (ScoreService) List(userID int64) ([]entity.ScoreSummary, error) {
 	return dao.List(userID)
 }
 
@@ -34,10 +34,10 @@ func (ScoreService) Save(r req.ScoreSaveReq, userID int64) (int64, error) {
 	}
 	return dao.Save(&entity.Score{
 		ID: r.ID, Type: r.Type, Version: r.Version,
-		Title:    r.Title,
-		Artist:   r.Artist,
-		Content:  r.Content,
-		UserID:   userID,
+		Title:   r.Title,
+		Artist:  r.Artist,
+		Content: r.Content,
+		UserID:  userID,
 	})
 }
 
