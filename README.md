@@ -8,7 +8,7 @@ $env:SERVER_HOST = "127.0.0.1"
 go run ./cmd
 ```
 
-初始化命令只针对 music_score，按 conf/schema.sql 建库建表。已有表不会被覆盖，旧版 score 表需先迁移 score_type 和用户归属。运行服务仅需三张表的查询、插入、更新和删除权限。
+初始化命令只针对 music_score，按 conf/schema.sql 建库建表。已有表不会被覆盖，旧版 score 表需先迁移 score_type 和用户归属。已有 score.content 的数据库需要先执行 [曲谱拆表迁移](conf/migrations/README.md)，不能仅执行初始化命令。
 
 开发端默认使用 http://127.0.0.1:9102，接口均不带 /api 前缀。生产环境设置 RUN_MODE=production 和独立的高熵 jwt.secret，使用 HTTPS 反向代理，限制 CORS 到可信前端。开发环境不提供 jwt.secret 或 JWT_SECRET 时重启会使旧登录失效。
 

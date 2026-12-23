@@ -1,0 +1,669 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "乐谱服务 · 曲谱管理",
+    "version": "1.0.0",
+    "description": "使用登录返回的 JWT 和同一设备标识。服务地址直接填写域名或 IP 和端口。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:9102",
+      "description": "本地后端"
+    },
+    {
+      "url": "http://127.0.0.1:8102",
+      "description": "本地 Web 代理"
+    }
+  ],
+  "tags": [
+    {
+      "name": "曲谱管理"
+    }
+  ],
+  "paths": {
+    "/score/list": {
+      "get": {
+        "tags": [
+          "曲谱管理"
+        ],
+        "summary": "查询曲谱列表",
+        "operationId": "scoreList",
+        "description": "仅返回当前用户的曲谱摘要，按更新时间倒序。使用列表中的 id 查询详情。",
+        "parameters": [
+          {
+            "name": "X-Device-Id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "apifox-device-01",
+            "description": "必须与登录请求使用的 deviceId 一致。",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务码 200 表示成功，失败时读取 msg。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "enum": [
+                        200,
+                        500
+                      ],
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ScoreSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "令牌或设备会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreError"
+                },
+                "example": {
+                  "code": 401,
+                  "msg": "令牌或设备会话无效"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreError"
+                },
+                "example": {
+                  "code": 503,
+                  "msg": "会话服务暂不可用"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/score/detail": {
+      "get": {
+        "tags": [
+          "曲谱管理"
+        ],
+        "summary": "查看曲谱详情",
+        "operationId": "scoreDetail",
+        "description": "按列表中的 id 读取正文和版本。不存在或无权访问时业务码为 404。",
+        "parameters": [
+          {
+            "name": "X-Device-Id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "apifox-device-01",
+            "description": "必须与登录请求使用的 deviceId 一致。",
+            "in": "header"
+          },
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1,
+              "example": 12
+            },
+            "description": "曲谱列表中的 id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务码 200 表示成功，失败时读取 msg。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "enum": [
+                        200,
+                        400,
+                        404,
+                        500
+                      ],
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "查询成功"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ScoreDetail"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "令牌或设备会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreError"
+                },
+                "example": {
+                  "code": 401,
+                  "msg": "令牌或设备会话无效"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreError"
+                },
+                "example": {
+                  "code": 503,
+                  "msg": "会话服务暂不可用"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/score/save": {
+      "post": {
+        "tags": [
+          "曲谱管理"
+        ],
+        "summary": "新增或更新曲谱",
+        "operationId": "scoreSave",
+        "description": "新增时省略 id 或填 0。更新时填写 id 并传入最新 version 防止覆盖。业务码 409 时重新读取详情。",
+        "parameters": [
+          {
+            "name": "X-Device-Id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "apifox-device-01",
+            "description": "必须与登录请求使用的 deviceId 一致。",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务码 200 表示成功，失败时读取 msg。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "enum": [
+                        200,
+                        400,
+                        404,
+                        409,
+                        500
+                      ],
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "保存成功"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ScoreSaved"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "令牌或设备会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreError"
+                },
+                "example": {
+                  "code": 401,
+                  "msg": "令牌或设备会话无效"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreError"
+                },
+                "example": {
+                  "code": 503,
+                  "msg": "会话服务暂不可用"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreSave"
+              },
+              "examples": {
+                "create": {
+                  "summary": "新增曲谱",
+                  "value": {
+                    "title": "吉他练习曲",
+                    "artist": "佚名",
+                    "type": "吉他指弹谱",
+                    "content": "{\"title\":\"吉他练习曲\",\"artist\":\"佚名\",\"tempo\":90,\"tuning\":\"standard\",\"capo\":0,\"instrument\":\"guitar\",\"measures\":[{\"timeSig\":\"4/4\",\"beats\":[{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":0}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":1}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":3}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":0}]}]}]}"
+                  }
+                },
+                "update": {
+                  "summary": "更新前请替换 id 和 version",
+                  "value": {
+                    "title": "吉他练习曲",
+                    "artist": "佚名",
+                    "type": "吉他指弹谱",
+                    "content": "{\"title\":\"吉他练习曲\",\"artist\":\"佚名\",\"tempo\":90,\"tuning\":\"standard\",\"capo\":0,\"instrument\":\"guitar\",\"measures\":[{\"timeSig\":\"4/4\",\"beats\":[{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":0}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":1}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":3}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":0}]}]}]}",
+                    "id": 12,
+                    "version": "b946b7abfd20845eb4f0cf6841826a883d3ee23484a24def62f336bc875561f0"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/score/delete": {
+      "post": {
+        "tags": [
+          "曲谱管理"
+        ],
+        "summary": "删除曲谱",
+        "operationId": "scoreDelete",
+        "description": "按 id 删除自己的曲谱及关联正文。请使用测试曲谱验证。",
+        "parameters": [
+          {
+            "name": "X-Device-Id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "apifox-device-01",
+            "description": "必须与登录请求使用的 deviceId 一致。",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务码 200 表示成功，失败时读取 msg。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "enum": [
+                        200,
+                        400,
+                        404,
+                        500
+                      ],
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "删除成功"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "令牌或设备会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreError"
+                },
+                "example": {
+                  "code": 401,
+                  "msg": "令牌或设备会话无效"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "会话服务暂不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreError"
+                },
+                "example": {
+                  "code": 503,
+                  "msg": "会话服务暂不可用"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreDelete"
+              },
+              "examples": {
+                "delete": {
+                  "summary": "替换为测试曲谱 ID",
+                  "value": {
+                    "id": 12
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ScoreSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 12
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "example": "吉他练习曲"
+          },
+          "artist": {
+            "type": "string",
+            "example": "佚名"
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "吉他指弹谱"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 3
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-23T12:00:00+08:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-23T12:00:00+08:00"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "artist",
+          "type",
+          "userId",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ScoreDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 12
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "example": "吉他练习曲"
+          },
+          "artist": {
+            "type": "string",
+            "example": "佚名"
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "吉他指弹谱"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 3
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-23T12:00:00+08:00"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-23T12:00:00+08:00"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "example": "{\"title\":\"吉他练习曲\",\"artist\":\"佚名\",\"tempo\":90,\"tuning\":\"standard\",\"capo\":0,\"instrument\":\"guitar\",\"measures\":[{\"timeSig\":\"4/4\",\"beats\":[{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":0}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":1}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":3}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":0}]}]}]}",
+            "description": "序列化后的曲谱 JSON 字符串，不能直接传对象。"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "example": "b946b7abfd20845eb4f0cf6841826a883d3ee23484a24def62f336bc875561f0",
+            "description": "使用详情或上次保存返回的版本值。"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "artist",
+          "type",
+          "userId",
+          "createdAt",
+          "updatedAt",
+          "content",
+          "version"
+        ]
+      },
+      "ScoreSave": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "example": 0
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "example": "吉他练习曲"
+          },
+          "artist": {
+            "type": "string",
+            "example": "佚名"
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "吉他指弹谱"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "example": "{\"title\":\"吉他练习曲\",\"artist\":\"佚名\",\"tempo\":90,\"tuning\":\"standard\",\"capo\":0,\"instrument\":\"guitar\",\"measures\":[{\"timeSig\":\"4/4\",\"beats\":[{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":0}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":1}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":3}]},{\"dur\":4,\"dot\":0,\"notes\":[{\"string\":5,\"fret\":0}]}]}]}",
+            "description": "序列化后的曲谱 JSON 字符串，不能直接传对象。"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{64})?$",
+            "example": "b946b7abfd20845eb4f0cf6841826a883d3ee23484a24def62f336bc875561f0",
+            "description": "使用详情或上次保存返回的版本值。"
+          }
+        },
+        "required": [
+          "title",
+          "content"
+        ]
+      },
+      "ScoreSaved": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 12
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "example": "b946b7abfd20845eb4f0cf6841826a883d3ee23484a24def62f336bc875561f0",
+            "description": "使用详情或上次保存返回的版本值。"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ]
+      },
+      "ScoreDelete": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "example": 12
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "ScoreError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "msg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "msg"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
