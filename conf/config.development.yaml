@@ -13,6 +13,10 @@ jwt:
   secret: "" # 生产必填，使用 openssl rand -hex 32 生成并保留
   expire_hours: 24
 
+# 注册接口固定口令：请求头 X-Register-Token 需与此值一致
+# 留空表示关闭注册；生产环境用环境变量注入，不要把口令提交进仓库
+register_token: "yupu-register-qGfYfpp5"
+
 # CORS配置
 cors:
   allow_all_origins: true
@@ -30,6 +34,9 @@ cors:
     - Content-Type
     - Accept
     - Authorization
+    - X-Register-Token
+    # 多设备登录需要携带设备标识
+    - X-Device-Id
 
 # 信任代理配置
 trusted_proxies:
@@ -37,8 +44,8 @@ trusted_proxies:
 
 redis:
   addr: "127.0.0.1:6379"
-  username: ""
-  password: ""
+  username: "default"
+  password: "123456"
   db: 0
 
 seaweedfs:

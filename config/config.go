@@ -24,6 +24,9 @@ type Config struct {
 	Server   ServerConfig   `yaml:"server"`
 	Database DatabaseConfig `yaml:"database"`
 	JWT      JWTConfig      `yaml:"jwt"`
+	// RegisterToken 注册接口固定口令，调用方需通过 X-Register-Token 请求头携带
+	// 为空时注册功能关闭，生产环境建议用 REGISTER_TOKEN 环境变量注入而不是写进配置文件
+	RegisterToken string `yaml:"register_token"`
 
 	CORS           CORSConfig `yaml:"cors"`
 	TrustedProxies []string   `yaml:"trusted_proxies"`
@@ -126,6 +129,9 @@ func LoadConfig() error {
 	}
 	if port := os.Getenv("SERVER_PORT"); port != "" {
 		AppConfig.Server.Port = port
+	}
+	if key := os.Getenv("REGISTER_TOKEN"); key != "" {
+		AppConfig.RegisterToken = key
 	}
 
 	log.Printf("Loaded config from %s, run mode: %s", configFile, AppConfig.RunMode)

@@ -76,7 +76,6 @@ func main() {
 	r.SetTrustedProxies(appConfig.TrustedProxies)
 
 	// 7. 注册路由
-	router.RegisterHealthRoute(r)
 	router.RegisterAuthRoute(r)
 	router.RegisterScoreRoute(r)
 	router.RegisterMarkShortcutRoute(r)

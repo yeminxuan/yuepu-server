@@ -7,8 +7,9 @@ import (
 	"time"
 )
 
-func Register(username, hash string) error {
-	_, err := db.DB.Exec("INSERT INTO user(username,name,password) VALUES(?,?,?)", username, username, hash)
+func Register(username, name, telephone string, roleLevel int, hash string) error {
+	_, err := db.DB.Exec("INSERT INTO user(username,name,telephone,role_level,password) VALUES(?,?,?,?,?)",
+		username, name, telephone, roleLevel, hash)
 	return err
 }
 func LockedUser(tx *sqlx.Tx, username string) (entity.User, error) {

@@ -3,7 +3,11 @@ package router
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
 	"music-score-server/config"
@@ -15,17 +19,84 @@ import (
 	"net/http/httptest"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 )
 
-func TestRegisterDisabled(t *testing.T) {
+// encryptPassword 按前端 JSEncrypt 的方式用服务端下发的公钥加密登录密码
+func encryptPassword(t *testing.T, pemStr, pwd string) string {
+	t.Helper()
+	block, _ := pem.Decode([]byte(pemStr))
+	if block == nil {
+		t.Fatal("invalid public key")
+	}
+	pub, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encrypted, err := rsa.EncryptPKCS1v15(rand.Reader, pub.(*rsa.PublicKey), []byte(pwd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base64.StdEncoding.EncodeToString(encrypted)
+}
+
+func TestPublicKeyAndLoginEncryption(t *testing.T) {
 	r := gin.New()
 	RegisterAuthRoute(r)
-	req := httptest.NewRequest("POST", "/api/auth/register", bytes.NewBufferString(`{"username":"test","password":"password"}`))
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, req)
-	if w.Code != 404 {
-		t.Fatalf("register route is still open: %d", w.Code)
+	r.ServeHTTP(w, httptest.NewRequest("GET", "/get_public_key", nil))
+	var key struct {
+		Code int
+		Data string
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &key); err != nil || key.Code != 200 || !strings.HasPrefix(key.Data, "-----BEGIN PUBLIC KEY-----") {
+		t.Fatalf("public key unavailable: %s", w.Body.String())
+	}
+	login := func(pwd string) int {
+		b, _ := json.Marshal(map[string]string{"username": "tester", "password": pwd, "deviceId": "test-device"})
+		req := httptest.NewRequest("POST", "/auth/login", bytes.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		var out struct{ Code int }
+		_ = json.Unmarshal(w.Body.Bytes(), &out)
+		return out.Code
+	}
+	if code := login("plain-password"); code != 400 {
+		t.Fatalf("plain password should be rejected: %d", code)
+	}
+}
+
+func TestRegisterRequiresToken(t *testing.T) {
+	post := func(token string) (int, int) {
+		r := gin.New()
+		RegisterAuthRoute(r)
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest("POST", "/auth/register", bytes.NewBufferString(`{"username":"a","password":"1"}`))
+		req.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			req.Header.Set("X-Register-Token", token)
+		}
+		r.ServeHTTP(w, req)
+		var out struct{ Code int }
+		_ = json.Unmarshal(w.Body.Bytes(), &out)
+		return w.Code, out.Code
+	}
+	config.AppConfig.RegisterToken = ""
+	defer func() { config.AppConfig.RegisterToken = "" }()
+	if status, _ := post(""); status != 404 {
+		t.Fatalf("register should be absent without token: %d", status)
+	}
+	config.AppConfig.RegisterToken = "op-token"
+	if status, _ := post(""); status != 404 {
+		t.Fatalf("register should hide on missing token: %d", status)
+	}
+	if status, _ := post("wrong"); status != 404 {
+		t.Fatalf("register should hide on wrong token: %d", status)
+	}
+	if _, code := post("op-token"); code != 400 {
+		t.Fatalf("register should reject invalid credentials: %d", code)
 	}
 }
 
@@ -55,7 +126,7 @@ func TestLibrary(t *testing.T) {
 			method = "POST"
 		}
 		b, _ := json.Marshal(body)
-		req := httptest.NewRequest(method, "/api/"+path, bytes.NewReader(b))
+		req := httptest.NewRequest(method, "/"+path, bytes.NewReader(b))
 		req.Header.Set("Content-Type", "application/json")
 		if auth != "" {
 			req.Header.Set("Authorization", "Bearer "+auth)
@@ -75,7 +146,7 @@ func TestLibrary(t *testing.T) {
 	credentials := func() data { return data{"username": "test_" + rand.Text()[:18], "password": rand.Text()} }
 	a, b := credentials(), credentials()
 	for _, user := range []data{a, b} {
-		if err := service.Register(req.LoginReq{Username: user["username"].(string), Password: user["password"].(string)}); err != nil {
+		if err := service.Register(req.RegisterReq{Username: user["username"].(string), Password: user["password"].(string)}); err != nil {
 			t.Fatal(err)
 		}
 		defer func() {
@@ -89,7 +160,16 @@ func TestLibrary(t *testing.T) {
 			}
 		}()
 	}
-	login := func(user data) string { return call("auth/login", "", user, 200).(data)["token"].(string) }
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest("GET", "/get_public_key", nil))
+	var key struct{ Data string }
+	if err := json.Unmarshal(w.Body.Bytes(), &key); err != nil || key.Data == "" {
+		t.Fatal("public key unavailable")
+	}
+	publicKeyPEM := key.Data
+	login := func(user data) string {
+		return call("auth/login", "", data{"username": user["username"], "password": encryptPassword(t, publicKeyPEM, user["password"].(string))}, 200).(data)["token"].(string)
+	}
 	x, y := login(a), login(b)
 	if path := os.Getenv("TEST_SF2"); path != "" {
 		checkSoundFont(t, r, path, x, y, call)
@@ -127,9 +207,9 @@ func TestLibrary(t *testing.T) {
 	}
 	call("score/delete", x, data{"id": id}, 200)
 	call("auth/logout", x, data{}, 200)
-	call("auth/me", x, nil, 401)
+	call("score/list", x, nil, 401)
 	for i := 0; i < 5; i++ {
-		call("auth/login", "", data{"username": a["username"], "password": "wrong"}, 401)
+		call("auth/login", "", data{"username": a["username"], "password": encryptPassword(t, publicKeyPEM, "wrong")}, 401)
 	}
-	call("auth/login", "", a, 401)
+	call("auth/login", "", data{"username": a["username"], "password": encryptPassword(t, publicKeyPEM, a["password"].(string))}, 401)
 }

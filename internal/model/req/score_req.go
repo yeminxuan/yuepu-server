@@ -4,6 +4,14 @@ package req
 type LoginReq struct {
 	Username string `json:"username" binding:"required"`
 	Password string `json:"password" binding:"required"`
+	// DeviceId 设备标识，由客户端生成并持久化，必填；多设备登录按此维度隔离会话
+	DeviceId string `json:"deviceId"`
+	// DeviceName 设备展示名，选填，仅用于设备列表展示
+	DeviceName string `json:"deviceName"`
+	// Remember 记住我：勾选后 30 天内免登录
+	Remember bool `json:"remember"`
+	// KickDeviceIds 设备数量达上限时，指定要挤出的设备标识，可多选
+	KickDeviceIds []string `json:"kickDeviceIds"`
 }
 
 // ScoreSaveReq 保存曲谱（id 为空新增，否则更新）

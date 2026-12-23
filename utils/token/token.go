@@ -23,6 +23,17 @@ var (
 	expireHours = 24
 )
 
+const (
+	// DefaultTTL 默认令牌有效期
+	DefaultTTL = 24 * time.Hour
+	// RememberTTL 勾选「记住我」后的令牌有效期
+	RememberTTL = 30 * 24 * time.Hour
+	// RefreshThreshold 剩余有效期不足该值时静默续期
+	RefreshThreshold = 6 * time.Hour
+	// MaxDevices 同一账号允许同时在线的设备数
+	MaxDevices = 5
+)
+
 // Init 由 main 在读取配置后调用
 func Init(s string, hours int) {
 	if s != "" {
@@ -33,9 +44,22 @@ func Init(s string, hours int) {
 	}
 }
 
+// TokenTTL 返回配置的默认令牌有效期
+func TokenTTL() time.Duration {
+	if expireHours <= 0 {
+		return DefaultTTL
+	}
+	return time.Duration(expireHours) * time.Hour
+}
+
 // CreateToken 创建token，返回token字符串和过期时间
 func CreateToken(userID int64, username string) (string, time.Time) {
-	expiresAt := time.Now().Truncate(time.Second).Add(time.Duration(expireHours) * time.Hour)
+	return CreateTokenWithTTL(userID, username, TokenTTL())
+}
+
+// CreateTokenWithTTL 按指定有效期创建token，用于「记住我」与续期
+func CreateTokenWithTTL(userID int64, username string, ttl time.Duration) (string, time.Time) {
+	expiresAt := time.Now().Truncate(time.Second).Add(ttl)
 
 	t := jwt.New(jwt.SigningMethodHS256)
 	claims := t.Claims.(jwt.MapClaims)
@@ -50,6 +74,11 @@ func CreateToken(userID int64, username string) (string, time.Time) {
 		return "", expiresAt
 	}
 	return signed, expiresAt
+}
+
+// NeedRefresh 判断令牌是否已进入续期窗口（剩余不足 RefreshThreshold）
+func NeedRefresh(expiresAt time.Time) bool {
+	return time.Until(expiresAt) < RefreshThreshold
 }
 
 // VerifyJwtToken 验证token

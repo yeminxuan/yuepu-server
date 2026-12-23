@@ -40,7 +40,7 @@ func checkSoundFont(t *testing.T, r *gin.Engine, path, owner, other string, call
 	if err = form.Close(); err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest("POST", "/api/sound-font/upload", &body)
+	req := httptest.NewRequest("POST", "/sound-font/upload", &body)
 	req.Header.Set("Authorization", "Bearer "+owner)
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	w := httptest.NewRecorder()
@@ -94,7 +94,7 @@ func checkSoundFont(t *testing.T, r *gin.Engine, path, owner, other string, call
 	if len(call(programRoute, owner, nil, 200).([]any)) != len(zones) {
 		t.Fatal("legacy index mismatch")
 	}
-	req = httptest.NewRequest("GET", "/api/"+sampleRoute, nil)
+	req = httptest.NewRequest("GET", "/"+sampleRoute, nil)
 	req.Header.Set("Authorization", "Bearer "+owner)
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, req)
@@ -108,7 +108,7 @@ func checkSoundFont(t *testing.T, r *gin.Engine, path, owner, other string, call
 	call(route, "", nil, 401)
 	call(route, other, nil, 404)
 	call("sound-font/delete", other, map[string]any{"id": id}, 404)
-	req = httptest.NewRequest("GET", "/api/"+route, nil)
+	req = httptest.NewRequest("GET", "/"+route, nil)
 	req.Header.Set("Authorization", "Bearer "+owner)
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, req)

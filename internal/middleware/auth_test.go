@@ -22,45 +22,51 @@ func TestRedisAuthentication(t *testing.T) {
 	token.Init(rand.Text(), 1)
 	router := gin.New()
 	router.GET("/", TokenAuth, func(c *gin.Context) { c.Status(204) })
-	check := func(s string, want int) {
+	check := func(s, device string, want int) {
 		req := httptest.NewRequest("GET", "/", nil)
 		req.Header.Set("Authorization", "Bearer "+s)
+		if device != "" {
+			req.Header.Set("X-Device-Id", device)
+		}
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 		if w.Code != want {
-			t.Fatalf("got %d, want %d", w.Code, want)
+			t.Fatalf("device %q: got %d, want %d", device, w.Code, want)
 		}
 	}
 	ctx := context.Background()
+	const device = "test-device"
 	login := func() string {
 		s, exp := token.CreateToken(42, "test")
-		if err := dao.SaveSession(ctx, 42, token.Digest(s), exp); err != nil {
+		if err := dao.SaveSession(ctx, 42, device, "测试设备", "127.0.0.1", token.Digest(s), exp); err != nil {
 			t.Fatal(err)
 		}
 		return s
 	}
 	old := login()
-	key := "music_score:session:42"
+	key := "music_score:session:42:" + device
 	if ttl := r.TTL(key); ttl < 59*time.Minute || ttl > time.Hour {
 		t.Fatal(ttl)
 	}
-	check(old, 204)
-	check(old+"bad", 401)
+	check(old, device, 204)
+	check(old, "", 401)
+	check(old, "other-device", 401)
+	check(old+"bad", device, 401)
 	current := login()
-	check(old, 401)
-	if err := dao.Logout(ctx, 42, token.Digest(old)); err != nil {
+	check(old, device, 401)
+	if err := dao.Logout(ctx, 42, device, token.Digest(old)); err != nil {
 		t.Fatal(err)
 	}
-	check(current, 204)
-	if err := dao.Logout(ctx, 42, token.Digest(current)); err != nil {
+	check(current, device, 204)
+	if err := dao.Logout(ctx, 42, device, token.Digest(current)); err != nil {
 		t.Fatal(err)
 	}
-	check(current, 401)
+	check(current, device, 401)
 	current = login()
 	r.FastForward(61 * time.Minute)
-	check(current, 401)
-	r.Set(key, token.Digest(current))
-	check(current, 401)
+	check(current, device, 401)
+	r.Set(key, `{"digest":"`+token.Digest(current)+`"}`)
+	check(current, device, 401)
 	r.Close()
-	check(current, 503)
+	check(current, device, 503)
 }
